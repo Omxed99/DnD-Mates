@@ -1,4 +1,4 @@
-# D&D Mates — wirtualny stół do D&D 5e (2024)
+# GoblinVTT — animowany wirtualny stół do gier fabularnych piątej edycji
 
 Animowany stół do gry ze znajomymi. Cała aplikacja to jeden plik `index.html`. DM tworzy pokój, a gracze dołączają przez link. Połączenie idzie bezpośrednio między przeglądarkami (PeerJS / WebRTC), bez własnego serwera.
 
@@ -53,7 +53,7 @@ Dane SRD 5.2: © Wizards of the Coast, licencja CC-BY-4.0.
 
 ## Licencja i uznanie autorstwa
 
-D&D Mates to nieoficjalny projekt fanowski, kompatybilny z piątą edycją (5E compatible).
+GoblinVTT to niezależny projekt kompatybilny z piątą edycją i SRD 5.2 (5E compatible), niezwiązany z Wizards of the Coast.
 
 This work includes material from the System Reference Document 5.2.1 ("SRD 5.2.1") by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode.
 

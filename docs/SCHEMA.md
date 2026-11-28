@@ -1,4 +1,4 @@
-# Format paczki danych D&D Mates (`dndmates-pack` v1)
+# Format paczki danych GoblinVTT (`dndmates-pack` v1)
 
 Paczka to zwykły plik `.json`. DM wczytuje go w **📚 Dane → Paczki danych → Importuj paczkę**. Dane zapisują się w przeglądarce DM-a. Gracze dostają przez połączenie tylko to, czego używasz w grze (np. definicje rzucanych czarów).
 
