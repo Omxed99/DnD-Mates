@@ -540,6 +540,10 @@ html,body{height:100%}body{height:100vh;height:100dvh;overflow:hidden;grid-templ
 #diceWin #bHidRoll{grid-column:1/-1}#diceWin .trayPin{display:flex;gap:6px;align-items:center}#diceWin .trayPin input{width:auto;flex:none;margin:0}
 .plPc{gap:6px;align-items:center}body.isPlayer .plPc{display:inline-flex}.plPc button,.plPc .btn{padding:3px 10px}
 .plPc button,.plPc .btn{white-space:nowrap}
+/* v37 ekran startowy: wewnętrzne bloki nie dziedziczą wyglądu karty */
+#start>div div{background:none;border:0;border-radius:0;padding:0;width:auto;display:block}
+#start>div .srdAttr{margin-top:4px;padding-top:12px;border-top:1px solid var(--line);font-size:10.5px;word-break:break-word}
+#start>div h1{margin:0}
 
 </style>
 </head>
