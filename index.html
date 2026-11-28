@@ -576,6 +576,11 @@ html,body{height:100%}body{height:100vh;height:100dvh;overflow:hidden;grid-templ
 #dmPanel .dmSec button{font-size:12.5px;padding:5px 8px;line-height:1.25}
 #dmPanel .dmSec .cbBtns button{white-space:normal;overflow:visible}
 #dmPanel .dmSec .cbBtns:has(#pXp){grid-template-columns:1fr 80px 44px}
+/* v39 wygląd postaci */
+.wzLook{display:flex;gap:12px;align-items:center;margin:4px 0 8px}
+.wzAv{width:64px;height:64px;flex:none;border-radius:50%;border:2px solid var(--gold);background:#2d3240 center/cover no-repeat;display:grid;place-items:center;font-weight:700;color:var(--gold)}
+.wzLookB{display:flex;flex-direction:column;gap:4px}.wzLookB .cbBtns{justify-content:flex-start}
+#hud .hudLook{display:flex;flex-wrap:wrap;gap:4px;margin:2px 0 4px}#hud .hudLook button{flex:1;padding:3px 6px;font-size:12px;white-space:nowrap}#hud .hudLook button:last-child:not(#hudIco):not(#hudArt){flex:none}
 
 </style>
 </head>
@@ -10625,7 +10630,7 @@ async function artExport(p){const img=await artPackImgs(p.id);const j={format:'d
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(j)],{type:'application/json'}));a.download=(p.name||'portrety').replace(/[^\w\-]+/g,'_')+'.dm-art.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
 
 /* galeria portretów */
-async function artGallery(t){let box=$('#artModal');if(box)box.remove();box=document.createElement('div');box.id='artModal';
+async function artGallery(t,onPick){let box=$('#artModal');if(box)box.remove();box=document.createElement('div');box.id='artModal';
   const bg0=(t.art&&t.art.bg)||ART_BG;
   box.innerHTML=`<div class="libp artBox"><div class="libh"><h1>🧝 ${esc(tr('artH'))}</h1><button id="artX">${esc(tr('close'))}</button></div>
     <div class="icoTop"><input id="artQ" type="search" placeholder="${esc(tr('artSearch'))}"><select id="artP"></select><label>${esc(tr('icoBg'))} <input id="artBg" type="color" value="${/^#[0-9a-f]{6}$/i.test(bg0)?bg0:ART_BG}"></label></div>
@@ -10654,7 +10659,7 @@ async function artGallery(t){let box=$('#artModal');if(box)box.remove();box=docu
   let tm=0;Qe('#artQ').oninput=e=>{clearTimeout(tm);tm=setTimeout(()=>{q=e.target.value.trim();draw()},180)};
   Qe('#artP').onchange=e=>{pf=e.target.value;draw()};Qe('#artBg').oninput=()=>{clearTimeout(tm);tm=setTimeout(()=>{grid.querySelectorAll('.artCell').forEach(c=>c.style.backgroundColor=bgv());prev()},100)};
   Qe('#artX').onclick=()=>box.remove();box.onclick=e=>{if(e.target===box)box.remove()};
-  Qe('#artOk').onclick=async()=>{if(!sel)return;const all=Qe('#artAll')&&Qe('#artAll').checked;const base=artBase(t);const targets=all?S.tokens.filter(x=>artBase(x)===base):[t];
+  Qe('#artOk').onclick=async()=>{if(!sel)return;if(onPick){try{onPick(await artCompose(await artSrc(sel.p,sel.it),bgv()))}catch(e){}box.remove();return}const all=Qe('#artAll')&&Qe('#artAll').checked;const base=artBase(t);const targets=all?S.tokens.filter(x=>artBase(x)===base):[t];
     for(const x of targets)await artApply(x,sel.p,sel.it,bgv());box.remove()};
   const pick=dir=>{const i=document.createElement('input');i.type='file';i.multiple=true;if(dir)i.webkitdirectory=true;else i.accept='image/*,.zip,.json';
     i.onchange=async()=>{const fs=[...i.files];if(!fs.length)return;const pr=Qe('.artProg');try{const r=await artImport(fs,{},(a,b)=>{pr.textContent=tr('artProg').replace('{a}',a).replace('{b}',b)});pr.textContent=tr('artDone').replace('{n}',r.n);packs=await artPacks();fillPacks();draw()}
@@ -10733,7 +10738,7 @@ const _se56=sheetExtra;sheetExtra=function(t,E){_se56(t,E);try{const info=smInfo
   /* pole tekstowe podklasy → listy wyboru */
   const inp=[...sdoc.querySelectorAll('input')].find(i=>i.placeholder==='e.g. Draconic Sorcery');
   if(inp&&!inp.dataset.m56){inp.dataset.m56=1;const box=E('div',{className:'subSel'});
-    (info.classes||[]).forEach(c=>{const subs=(CAT.subclasses||[]).filter(s=>s.class===c.name);if(!subs.length)return;const cur=subFor(info,c.name);
+    (info.classes||[]).forEach(c=>{const subs=(CAT.subclasses||[]).filter(s=>s.class===c.name);if(!subs.length||(c.level<subLevel(c.name)&&!subFor(info,c.name)))return;const cur=subFor(info,c.name);
       const sel=wzSel([['',c.level>=subLevel(c.name)?tr('luPickSub'):tr('none')],...subs.map(s=>[s.name,s.name])],cur?cur.name:'',v=>{setSubFor(info,c.name,v);smRender()});
       box.append(E('label',{className:'fld'},E('span',{textContent:tr('subclass')+' · '+clsLabel(c.name)}),sel))});
     const custom=subNames(info).filter(n=>!subByName(null,n));inp.value=custom.join(' / ');inp.placeholder=tr('sbCustom');
@@ -10864,6 +10869,33 @@ try{const _df59=dmRefreshForce;dmRefreshForce=function(){const r=_df59.apply(thi
 /* sekcje dopisywane asynchronicznie (sceny, kampanie, materiały) */
 (function(){const p=$('#dmPanel');if(!p)return;let tm=0;new MutationObserver(()=>{if(dmBusy)return;clearTimeout(tm);tm=setTimeout(()=>{if([...p.querySelectorAll('h4')].some(h=>h.parentElement.tagName!=='SUMMARY'))dmOrganize()},30)}).observe(p,{childList:true,subtree:true})})();
 addI18n({dmTab_play:'Party',dmTab_map:'Map',dmTab_camp:'Campaign',dmFold:'Collapse / expand all'},{dmTab_play:'Drużyna',dmTab_map:'Mapa',dmTab_camp:'Kampania',dmFold:'Zwiń / rozwiń wszystko'});
+
+/* ================= m60: podklasa w kreatorze tylko od jej poziomu; wygląd postaci łatwo dostępny ================= */
+/* kreator (ostatni krok): pole podklasy tylko gdy któraś klasa ma już poziom podklasy, a lista tylko z takich klas */
+const _wzr60=wzRender;wzRender=function(){_wzr60.apply(this,arguments);try{if(!wz||lu)return;const steps=wzSteps();if(steps[wz.step]!=='wzFinish')return;
+  const body=$('#wzBody');const lab=[...body.querySelectorAll('label')].find(l=>l.textContent.trim().startsWith(tr('subclass')));if(!lab)return;
+  const ok=(wz.classes||[]).filter(c=>c.level>=subLevel(c.name)).map(c=>c.name);
+  if(!ok.length){lab.remove();if(wz.subclass)wz.subclass='';body.querySelectorAll('.sbBox,.wzSubInfo').forEach(e=>e.remove());
+    const n=wzEl('div',{className:'smd wzSubLater',textContent:tr('wzSubLater')});const nm=[...body.querySelectorAll('label')][0];nm?nm.after(n):body.prepend(n);return}
+  const sel=lab.querySelector('select');if(sel)[...sel.options].forEach(o=>{if(!o.value||o.value==='__custom')return;const s=subByName(null,o.value);if(s&&!ok.includes(s.class))o.remove()});
+  const cur=subByName(null,wz.subclass);if(cur&&!ok.includes(cur.class)){wz.subclass='';wzRender()}}catch(e){console.error(e)}};
+
+/* kreator: wygląd postaci (obrazek z dysku albo portret z paczek) */
+const _wzr60b=wzRender;wzRender=function(){_wzr60b.apply(this,arguments);try{if(!wz||lu)return;const steps=wzSteps();if(steps[wz.step]!=='wzFinish')return;const body=$('#wzBody');if(body.querySelector('.wzLook'))return;
+  const row=wzEl('div',{className:'wzLook'});const av=wzEl('div',{className:'wzAv'});const paint=()=>{av.style.backgroundImage=wz.img?`url("${wz.img}")`:'';av.textContent=wz.img?'':((wz.name||'?').trim().slice(0,2).toUpperCase()||'?')};paint();
+  const up=wzEl('button',{textContent:'🖼 '+tr('wzImgUp')});up.onclick=()=>{const i=document.createElement('input');i.type='file';i.accept='image/*';i.onchange=async()=>{const f=i.files[0];if(!f)return;try{wz.img=await cropImg(f,200);paint();rm_.hidden=false}catch(e){say(tr('imgErr'),'sys')}};i.click()};
+  const pt=wzEl('button',{textContent:'🧝 '+tr('artBtn')});pt.onclick=()=>artGallery({id:'__wz',name:wz.name||'',sheet:{}},img=>{wz.img=img;paint();rm_.hidden=false});
+  const rm_=wzEl('button',{textContent:'×',title:tr('imgRemove')});rm_.hidden=!wz.img;rm_.onclick=()=>{wz.img=null;paint();rm_.hidden=true};
+  row.append(av,wzEl('div',{className:'wzLookB'},wzEl('span',{className:'smd',textContent:tr('wzLook')}),wzEl('div',{className:'cbBtns'},up,pt,rm_)));
+  const first=body.querySelector('label');first?first.before(row):body.prepend(row)}catch(e){console.error(e)}};
+/* obrazek z kreatora trafia do nowego żetonu */
+const _sn60=send;send=function(a){try{if(a&&a.k==='add'&&a.t&&a.t.sheet&&wz&&wz.img&&!lu&&!a.t.img&&!S.tokens.some(t=>t.id===a.t.id)){a=Object.assign({},a,{t:Object.assign({},a.t,{img:wz.img})});wz.img=null}}catch(e){}return _sn60(a)};
+const _ow60=openWizard;openWizard=function(){const r=_ow60.apply(this,arguments);try{if(wz)wz.img=null}catch(e){}return r};
+
+/* pasek żetonu: przyciski wyglądu (obrazek, portret, ikona) od razu pod nazwą, a nie w „Więcej” */
+const _hx60=hudExtra;hudExtra=function(){_hx60.apply(this,arguments);try{const row=$('#hudImg'),head=$('#hud .hudHead');if(row&&head&&row.previousElementSibling!==head){head.after(row)}if(row)row.classList.add('hudLook')}catch(e){}};
+addI18n({wzSubLater:'Subclass: you choose it when the class reaches level 3 (in Level up).',wzLook:'Appearance (token image)',wzImgUp:'Upload image'},
+ {wzSubLater:'Podklasa: wybierzesz ją, gdy klasa osiągnie 3. poziom (przy awansie).',wzLook:'Wygląd (obrazek żetonu)',wzImgUp:'Wgraj obrazek'});
 
 </script>
 </body>
