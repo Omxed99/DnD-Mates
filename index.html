@@ -522,6 +522,21 @@ body.tpMode #map{cursor:crosshair}
 .luSub select{min-width:240px}.luWarn{color:#f0a35a}
 details.clsF{margin:2px 0}details.clsF summary{cursor:pointer}details.clsF summary small{opacity:.6}.clsFH{margin-top:6px}
 .subSel{display:flex;flex-wrap:wrap;gap:6px}
+/* v36 układ: panel boczny zawsze w oknie; tacka kości */
+html,body{height:100%}body{height:100vh;height:100dvh;overflow:hidden;grid-template-rows:auto minmax(0,1fr)}
+#stage{min-height:0;min-width:0}aside{min-height:0;min-width:0;overflow:hidden;position:relative}aside>.row{flex:none}
+@media(max-width:800px){body{grid-template-rows:auto minmax(0,1fr) minmax(0,40dvh)}}
+.rollRow{position:relative;align-items:center}
+.bTray{flex:none;width:40px;height:38px;padding:3px;display:grid;place-items:center;color:var(--gold)}
+.bTray .dieI{width:30px;height:30px}.bTray:hover{transform:rotate(-12deg)}.bTray{transition:transform .2s}
+#dice.tray{position:absolute;left:10px;right:10px;bottom:calc(100% + 6px);display:none;grid-template-columns:repeat(4,1fr);gap:6px;padding:10px;border:1px solid var(--gold);border-radius:12px;background:#151a28;box-shadow:0 10px 30px rgba(0,0,0,.55);z-index:25}
+#dice.tray.open{display:grid;animation:trayIn .14s ease-out}
+@keyframes trayIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+#dice .dieB{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;color:#e8d8a8}
+#dice .dieB .dieI{width:34px;height:34px}#dice .dieB span{font-size:12px;opacity:.8}
+#dice .dieB:hover .dieI{transform:rotate(-10deg) scale(1.08)}#dice .dieI{transition:transform .15s}
+#dice #bHidRoll{grid-column:1/-1}#dice .trayPin{grid-column:1/-1;display:flex;gap:6px;align-items:center}
+#dice .trayPin input{width:auto;flex:none;margin:0}#dice .trayPin{justify-content:flex-start}
 
 </style>
 </head>
@@ -10703,6 +10718,30 @@ const E0=(t,c)=>{const e=document.createElement(t);e.className=c;return e};
 
 addI18n({luFeat:'New features',luNewF:'New features',luPickSub:'— choose a subclass —',luSubNeed:'Choose a subclass to continue.',luSubLog:'{0} chooses the subclass: {1}.',luSubMiss:'no subclass chosen',clsFeatH:'Class features'},
  {luFeat:'Nowe cechy',luNewF:'Nowe cechy',luPickSub:'— wybierz podklasę —',luSubNeed:'Wybierz podklasę, żeby przejść dalej.',luSubLog:'{0} wybiera podklasę: {1}.',luSubMiss:'nie wybrano podklasy',clsFeatH:'Cechy klasy'});
+
+/* ================= m57: kości — przycisk d12 z tacką, tylko standardowe kości, stabilny układ panelu ================= */
+const STD_DICE=[4,6,8,10,12,20,100];
+/* kształty kości (SVG, kolor z currentColor) */
+function dieSvg(s,lab){const P={4:'50,8 92,86 8,86',6:'14,14 86,14 86,86 14,86',8:'50,4 94,50 50,96 6,50',10:'50,4 92,40 50,96 8,40',
+  12:'50,4 94,36 77,90 23,90 6,36',20:'50,3 92,27 92,73 50,97 8,73 8,27',100:'50,4 92,40 50,96 8,40'}[s];
+  const inner={12:'<polygon points="50,24 72,40 64,66 36,66 28,40" fill="none" stroke="currentColor" stroke-width="3" opacity=".55"/><path d="M50 4V24M94 36L72 40M77 90L64 66M23 90L36 66M6 36L28 40" stroke="currentColor" stroke-width="3" opacity=".55"/>',
+    20:'<polygon points="50,24 78,70 22,70" fill="none" stroke="currentColor" stroke-width="3" opacity=".55"/><path d="M50 3V24M92 27L78 70M92 73L78 70M50 97L78 70M50 97L22 70M8 73L22 70M8 27L22 70M8 27L50 24M92 27L50 24" stroke="currentColor" stroke-width="2.5" opacity=".45"/>',
+    10:'<path d="M50 4L34 52L50 62L66 52Z M8 40L34 52 M92 40L66 52 M50 62V96" fill="none" stroke="currentColor" stroke-width="3" opacity=".55"/>',100:'<path d="M50 4L34 52L50 62L66 52Z M8 40L34 52 M92 40L66 52 M50 62V96" fill="none" stroke="currentColor" stroke-width="3" opacity=".55"/>',
+    8:'<path d="M6 50H94 M50 4L28 50L50 96L72 50Z" fill="none" stroke="currentColor" stroke-width="3" opacity=".5"/>',4:'',6:''}[s]||'';
+  return`<svg viewBox="0 0 100 100" class="dieI" aria-hidden="true"><polygon points="${P}" fill="currentColor" fill-opacity=".14" stroke="currentColor" stroke-width="5" stroke-linejoin="round"/>${inner}${lab?`<text x="50" y="${s===4?70:58}" text-anchor="middle" font-size="${String(lab).length>2?24:30}" font-weight="700" fill="currentColor" style="paint-order:stroke" stroke="var(--panel)" stroke-width="6">${lab}</text>`:''}</svg>`}
+/* tylko standardowe kości w polu rzutu */
+const _roll57=roll;roll=function(expr){const m=/^\s*(\d*)d(\d+)\s*([+-]\s*\d+)?\s*$/i.exec(String(expr||''));if(m&&!STD_DICE.includes(+m[2]))return say(tr('badDie',esc(m[2])),'sys');return _roll57.apply(this,arguments)};
+addI18n({badDie:'There is no d{0}. Use standard dice: d4, d6, d8, d10, d12, d20, d100.',trayT:'Dice (click a die to roll it; Shift+click puts it in the formula)',trayPin:'keep open'},
+ {badDie:'Nie ma kości d{0}. Dozwolone kości: d4, d6, d8, d10, d12, d20, d100.',trayT:'Kości (kliknij, żeby rzucić; Shift+klik wstawia do wzoru)',trayPin:'nie zamykaj'});
+/* tacka z kośćmi zamiast rzędu przycisków */
+(function(){try{const dice=$('#dice'),row=$('#expr').closest('.row');if(!dice||!row)return;row.classList.add('rollRow');row.prepend(dice);dice.classList.add('tray');
+  [...dice.querySelectorAll('button')].forEach(b=>{const s=+String(b.textContent).replace(/^d/,'');if(!STD_DICE.includes(s))return;b.classList.add('dieB');b.title='1d'+s;b.innerHTML=dieSvg(s,s===100?'%':s)+`<span>d${s}</span>`;
+    const on=b.onclick;b.onclick=e=>{if(e.shiftKey){const x=$('#expr');x.value='1d'+s;x.focus();return}on&&on(e);if(!$('#trayPin').checked)dice.classList.remove('open')}});
+  const pin=document.createElement('label');pin.className='trayPin smd';pin.innerHTML=`<input type="checkbox" id="trayPin"> <span data-i="trayPin">${esc(tr('trayPin'))}</span>`;dice.append(pin);
+  const b=document.createElement('button');b.id='bTray';b.className='bTray';b.title=tr('trayT');b.setAttribute('aria-label',tr('trayT'));b.innerHTML=dieSvg(12,12);
+  b.onclick=e=>{e.stopPropagation();dice.classList.toggle('open')};row.prepend(b);
+  document.addEventListener('pointerdown',e=>{if(dice.classList.contains('open')&&!dice.contains(e.target)&&e.target!==b&&!b.contains(e.target))dice.classList.remove('open')});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')dice.classList.remove('open')})}catch(e){console.error(e)}})();
 
 </script>
 </body>
