@@ -540,6 +540,42 @@ html,body{height:100%}body{height:100vh;height:100dvh;overflow:hidden;grid-templ
 #diceWin #bHidRoll{grid-column:1/-1}#diceWin .trayPin{display:flex;gap:6px;align-items:center}#diceWin .trayPin input{width:auto;flex:none;margin:0}
 .plPc{gap:6px;align-items:center}body.isPlayer .plPc{display:inline-flex}.plPc button,.plPc .btn{padding:3px 10px}
 .plPc button,.plPc .btn{white-space:nowrap}
+/* v37 ekran startowy: wewnętrzne bloki nie dziedziczą wyglądu karty */
+#start>div div{background:none;border:0;border-radius:0;padding:0;width:auto;display:block}
+#start>div .srdAttr{margin-top:4px;padding-top:12px;border-top:1px solid var(--line);font-size:10.5px;word-break:break-word}
+#start>div h1{margin:0}
+/* v38 panel DM-a: zakładki, zwijane sekcje, równe przyciski */
+#dmPanel{width:360px;top:64px;max-height:calc(100vh - 84px);max-height:calc(100dvh - 84px);gap:6px}
+#dmPanel>*{flex-shrink:0}
+#dmPanel .cbHead{position:sticky;top:-10px;margin:-10px -10px 0;padding:10px 10px 6px;background:#151a28;z-index:2}
+#dmPanel .dmTabs{position:sticky;top:26px;z-index:2;display:flex;gap:4px;background:#151a28;padding-bottom:6px;border-bottom:1px solid var(--line)}
+#dmPanel .dmTabs button{flex:1;padding:5px 6px;font-size:13px;white-space:nowrap}#dmPanel .dmTabs button.on{border-color:var(--gold);color:var(--gold);background:rgba(212,175,55,.1)}
+#dmPanel .dmTabs .dmFold{flex:none;padding:5px 9px}
+#dmPanel details.dmSec{border:1px solid var(--line);border-radius:10px;padding:0 10px;background:rgba(255,255,255,.02);display:block}
+#dmPanel details.dmSec[open]{padding-bottom:10px}
+#dmPanel details.dmSec>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:6px;padding:8px 0;user-select:none}
+#dmPanel details.dmSec>summary::-webkit-details-marker{display:none}
+#dmPanel details.dmSec>summary::before{content:'▸';color:var(--gold);transition:transform .15s;display:inline-block}
+#dmPanel details.dmSec[open]>summary::before{transform:rotate(90deg)}
+#dmPanel details.dmSec>summary h4{margin:0}
+#dmPanel details.dmSec>*:not(summary){margin-top:6px}
+#dmPanel details.dmSec>.cbBtns,#dmPanel .dmSec .cbBtns{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:6px;justify-content:stretch}
+#dmPanel .dmSec .cbBtns button{width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#dmPanel .dmSec .smRow{display:flex;gap:6px;flex-wrap:nowrap}#dmPanel .dmSec .smRow select,#dmPanel .dmSec .smRow input{flex:1;min-width:0}
+#dmPanel .dmSec .smRow button{flex:none;white-space:nowrap}
+#dmPanel #dmNotes{min-height:110px}
+#dmPanel .pExtra,#dmPanel #dmParty{gap:6px}
+#dmPanel [hidden]{display:none!important}
+#dmPanel .dmSec .cbBtns input,#dmPanel .dmSec .cbBtns select{width:100%;min-width:0}
+#dmPanel .dmSec .smRow{flex-wrap:wrap}#dmPanel .dmSec .smRow select{flex:1 1 150px}#dmPanel .dmSec .smRow input{flex:1 1 120px}
+#dmPanel .dmSec .pCoins{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+#dmPanel .dmSec .pCoins label{display:flex;flex-direction:column;gap:2px;font-size:11px;color:var(--mute);min-width:0}#dmPanel .dmSec .pCoins input{width:100%;min-width:0;padding:4px 5px}
+#dmPanel .dmSec>label{display:flex;align-items:center;gap:8px}#dmPanel .dmSec>label>select{flex:1}
+#dmPanel .dmSec>label.fpChk{align-items:flex-start}#dmPanel .dmSec>label.fpChk input{margin-top:3px;flex:none}
+#dmPanel .dmSec .pCoins{align-items:start}#dmPanel .dmSec .pCoins input{height:30px;flex:none}
+#dmPanel .dmSec button{font-size:12.5px;padding:5px 8px;line-height:1.25}
+#dmPanel .dmSec .cbBtns button{white-space:normal;overflow:visible}
+#dmPanel .dmSec .cbBtns:has(#pXp){grid-template-columns:1fr 80px 44px}
 
 </style>
 </head>
@@ -10792,6 +10828,42 @@ addI18n({plDdb:'D&D Beyond',plNewPc:'New character',plPcOff:'The DM has turned o
     try{const r=ddbToSheet(JSON.parse(await f.text()));const old=S.tokens.find(t=>t.owner===me&&t.sheet&&t.sheet.info&&t.sheet.info.ddbId===r.sheet.info.ddbId);const defs=defsFor(r.sheet.spells);
       if(old)send({k:'sheet',id:old.id,sheet:r.sheet,defs});else send({k:'add',defs,t:{id:uid(),name:r.name,owner:me,color:COLORS[S.tokens.length%COLORS.length],x:0,y:0,sheet:r.sheet}});
       say(tr('ddbDone',esc(r.name),r.sheet.hp,r.sheet.maxHp,r.sheet.ac,r.stats.auto,r.stats.matched,r.stats.total),'sys');if(rm('pccreate')==='ask')say(tr('plPcWait'),'sys')}catch(x){say(tr('ddbFail'),'sys')}}}catch(e){console.error(e)}})();
+
+/* ================= m59: panel DM-a — zakładki i zwijane sekcje ================= */
+const DM_TABS=[['play','🎲',['partyH','xpH','stashH','lootH','hoH']],['map','🗺',['mapH','fogH','hiddenH','scenesH']],['camp','📁',['campH','dmNotes']]];
+let dmTab='play';try{dmTab=localStorage.getItem('dmTab')||'play'}catch(e){}
+let dmClosed=new Set();try{dmClosed=new Set(JSON.parse(localStorage.getItem('dmClosed')||'[]'))}catch(e){}
+const dmKeyOf=txt=>{for(const[,,ks]of DM_TABS)for(const k of ks)if(txt===tr(k))return k;return null};
+const dmTabOf=k=>{for(const[id,,ks]of DM_TABS)if(ks.includes(k))return id;return'play'};
+let dmBusy=false;
+function dmOrganize(){const p=$('#dmPanel');if(!p||dmBusy)return;dmBusy=true;try{
+  /* pasek zakładek pod nagłówkiem */
+  let bar=p.querySelector('.dmTabs');if(!bar){bar=document.createElement('div');bar.className='dmTabs';const head=p.querySelector('.cbHead');head?head.after(bar):p.prepend(bar)}
+  bar.innerHTML=DM_TABS.map(([id,ic])=>`<button data-t="${id}" class="${id===dmTab?'on':''}">${ic} ${esc(tr('dmTab_'+id))}</button>`).join('')+`<button class="dmFold" title="${esc(tr('dmFold'))}">⇕</button>`;
+  bar.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{dmTab=b.dataset.t;try{localStorage.setItem('dmTab',dmTab)}catch(e){}dmOrganize()});
+  bar.querySelector('.dmFold').onclick=()=>{const secs=[...p.querySelectorAll('details.dmSec')].filter(d=>d.dataset.tab===dmTab);const open=secs.some(d=>d.open);secs.forEach(d=>{d.open=!open;dmMark(d)});};
+  /* każde h4 (i to, co po nim, aż do następnego h4 albo bloku z własnym h4) → zwijana sekcja */
+  [...p.querySelectorAll('h4')].forEach(h=>{if(h.parentElement.tagName==='SUMMARY')return;const k=dmKeyOf(h.textContent.trim())||h.textContent.trim();
+    const d=document.createElement('details');d.className='dmSec';d.dataset.k=k;d.dataset.tab=dmTabOf(k);d.open=!dmClosed.has(k);
+    const s=document.createElement('summary');h.before(d);d.append(s);s.append(h);
+    let n=d.nextSibling;while(n){const nx=n.nextSibling;if(n.nodeType===1&&(n.tagName==='H4'||n.tagName==='DETAILS'||n.querySelector&&n.querySelector('h4,details.dmSec')))break;d.append(n);n=nx}
+    d.addEventListener('toggle',()=>dmMark(d))});
+  /* luźne elementy w kontenerach (np. kreator spotkań przed sekcją XP) dołączamy do poprzedniej sekcji */
+  const loose=c=>c.nodeType===1&&c.matches('button,.cbBtns,.smRow,small,label,.smd,select')&&c.tagName!=='DETAILS'&&!(c.querySelector&&c.querySelector('details.dmSec,h4'))&&!c.classList.contains('cbHead')&&!c.classList.contains('dmTabs');
+  const prevSec=el=>{let x=el.previousElementSibling;while(x){if(x.tagName==='DETAILS'&&x.classList.contains('dmSec'))return x;const inner=x.querySelectorAll&&x.querySelectorAll('details.dmSec');if(inner&&inner.length)return inner[inner.length-1];x=x.previousElementSibling}
+    const par=el.parentElement;return par&&par!==p?prevSec(par):null};
+  [...p.querySelectorAll('*')].filter(c=>c.parentElement!==p&&c.parentElement.tagName!=='DETAILS'&&!c.closest('details.dmSec')&&loose(c)&&c.parentElement.querySelector(':scope > details.dmSec, :scope > * details.dmSec')).forEach(c=>{const d=prevSec(c);if(d)d.append(c)});
+  /* widoczność wg zakładki; puste kontenery chowamy */
+  p.querySelectorAll('details.dmSec').forEach(d=>d.hidden=d.dataset.tab!==dmTab);
+  [...p.children].forEach(c=>{if(c.classList.contains('cbHead')||c.classList.contains('dmTabs')||c.tagName==='DETAILS')return;
+    const secs=c.querySelectorAll('details.dmSec');if(secs.length)c.hidden=![...secs].some(d=>!d.hidden)})
+}finally{dmBusy=false}}
+function dmMark(d){d.open?dmClosed.delete(d.dataset.k):dmClosed.add(d.dataset.k);try{localStorage.setItem('dmClosed',JSON.stringify([...dmClosed]))}catch(e){}}
+const _dmr59=dmRefresh;dmRefresh=function(){const r=_dmr59.apply(this,arguments);try{dmOrganize()}catch(e){console.error(e)}return r};
+try{const _df59=dmRefreshForce;dmRefreshForce=function(){const r=_df59.apply(this,arguments);try{dmOrganize()}catch(e){}return r}}catch(e){}
+/* sekcje dopisywane asynchronicznie (sceny, kampanie, materiały) */
+(function(){const p=$('#dmPanel');if(!p)return;let tm=0;new MutationObserver(()=>{if(dmBusy)return;clearTimeout(tm);tm=setTimeout(()=>{if([...p.querySelectorAll('h4')].some(h=>h.parentElement.tagName!=='SUMMARY'))dmOrganize()},30)}).observe(p,{childList:true,subtree:true})})();
+addI18n({dmTab_play:'Party',dmTab_map:'Map',dmTab_camp:'Campaign',dmFold:'Collapse / expand all'},{dmTab_play:'Drużyna',dmTab_map:'Mapa',dmTab_camp:'Kampania',dmFold:'Zwiń / rozwiń wszystko'});
 
 </script>
 </body>
