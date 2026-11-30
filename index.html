@@ -10969,7 +10969,7 @@ addI18n({cloudYes:'cloud',cloudNo:'local only',cloudT:'Whether this pack’s con
 /* ================= m62: import z D&D Beyond — podklasa, pochodzenie, tło, atuty, ekwipunek i monety ================= */
 const ddbNorm=s=>String(s||'').toLowerCase().replace(/\([^)]*\)/g,' ').replace(/[’'`]/g,'').replace(/,?\s*\+\d+$/,'').replace(/[^a-z0-9]+/g,' ').trim();
 function ddbMatch(list,name){const n=String(name||'').toLowerCase().trim(),m=ddbNorm(name);if(!list||!n)return null;
-  return list.find(x=>String(x.name).toLowerCase()===n)||list.find(x=>ddbNorm(x.name)===m)||list.find(x=>m&&ddbNorm(x.name).startsWith(m+' '))||null}
+  return list.find(x=>String(x.name).toLowerCase()===n)||list.find(x=>ddbNorm(x.name)===m)||list.find(x=>m&&ddbNorm(x.name).startsWith(m+' '))||(/,/.test(name)&&!/,\s*\+\d+$/.test(name)?ddbMatch(list,String(name).split(',')[0]):null)||null}
 /* premie z przedmiotów liczą się tylko z przedmiotów założonych i (jeśli wymagają) zestrojonych — tak jak w D&D Beyond */
 function ddbActiveMods(raw){try{const o=JSON.parse(JSON.stringify(raw)),D=o&&o.data&&o.data.stats?o.data:o;const inv=new Map((D.inventory||[]).map(i=>[i.definition&&i.definition.id,i]));
   if(D.modifiers&&Array.isArray(D.modifiers.item))D.modifiers.item=D.modifiers.item.filter(m=>{const it=inv.get(m.componentId);if(!it)return true;const d=it.definition||{};return!!it.equipped&&(!d.canAttune||!!it.isAttuned)});return o}catch(e){return raw}}
