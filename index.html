@@ -10407,7 +10407,7 @@ const _sd52=send;send=function(a){try{if(a&&a.k==='cast'&&fightOn()&&!a.econ52){
   if(u==='action'&&e.a)setTimeout(()=>econSet(t,{a:0,atk:0}),30);else if(u==='bonus'&&e.b)setTimeout(()=>econSet(t,{b:0}),30);else if(u==='reaction'&&e.r)setTimeout(()=>econSet(t,{r:0}),30)}}}catch(e){}return _sd52.apply(this,arguments)};
 /* pasek akcji: Dash/Dodge/… tylko z wolną akcją; gracz nie przywraca sam zużytych akcji */
 const _abr52=actBarRender;actBarRender=function(){_abr52.apply(this,arguments);try{const ab=$('#actBar'),t=actTarget();if(!ab||ab.hidden||!t||!canCtl(t)||!isPc(t)||!fightOn())return;
-  ab.querySelectorAll('.abBtn').forEach(b=>{if(b.classList.contains('big')||b.dataset.g52)return;const txt=b.textContent;const use=/Dash|Dodge|Disengage|Help|Hide|Search|Study|Influence|Utilize|Ready|Magic/i.test(txt)?'action':null;if(!use)return;
+  ab.querySelectorAll('.abBtn').forEach(b=>{if(b.classList.contains('big')||b.dataset.g52)return;const txt=b.textContent;const use=/Step of Wind|Patient Def/i.test(txt)?'bonus':/Dash|Dodge|Disengage|Help|Hide|Search|Study|Influence|Utilize|Ready|Magic/i.test(txt)?(/\(BA\)|\bBA\b|bonus/i.test(txt+' '+(b.title||''))?'bonus':'action'):null;if(!use)return;
     b.dataset.g52=1;const fn=b.onclick;b.onclick=e=>{if(!econGate(t,use,txt.replace(/^\W+/,'')))return;return fn&&fn.call(b,e)}});
   if(!isHost&&rm('econ')==='block')ab.querySelectorAll('.abPip.used').forEach(b=>{b.onclick=()=>say(tr('egRestore'),'sys')})}catch(e){}};
 
