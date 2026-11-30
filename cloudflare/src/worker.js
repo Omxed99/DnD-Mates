@@ -11,6 +11,9 @@ export class Room extends DurableObject {
       tagsOf: (ws) => this.ctx.getTags(ws),
       plan: () => 'free',
     });
+    /* Pingi podtrzymujące połączenie (co 25 s od każdego klienta) obsługuje sam Cloudflare,
+       bez budzenia pokoju — uśpiony pokój nie nalicza czasu działania. */
+    this.ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('{"t":"ping"}', '{"t":"pong"}'));
   }
   async fetch(req) {
     if (req.headers.get('Upgrade') !== 'websocket') return new Response('Expected WebSocket', { status: 426 });
