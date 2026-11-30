@@ -488,6 +488,20 @@ Aplikacja ma wbudowane cechy wszystkich 12 klas (poziomy 1–20) oraz po jednej 
 
 Podklasy z paczek (`subclasses`) uzupełniają wbudowane. Wpis o tym samym `id` nadpisuje wbudowany. Gdy klasa osiąga poziom podklasy, awans wymaga jej wyboru. Postać z kilkoma klasami może mieć osobną podklasę dla każdej z nich.
 
+## Zapis kampanii do chmury (`goblinvtt-cloud`)
+
+Kopia „do chmury” to pełna kopia kampanii (jak `dndmates-backup`) z jedną różnicą: wpisy z paczek oznaczonych **🔒 tylko lokalnie** są zastępowane odnośnikiem:
+
+```json
+{ "$cloud": "ref", "k": "monsters", "id": "beholder", "name": "Beholder",
+  "keep": { "cr": "13", "hp": 190, "ac": 18, "size": "Large", "stats": { "str": 18 } } }
+```
+
+- `keep` zawiera tylko krótkie fakty: liczby, wartości logiczne, słowa do 40 znaków i statystyki. Opisy, akcje i teksty nie trafiają do pliku.
+- Po wczytaniu pliku przeglądarka DM-a zastępuje odnośniki pełnymi wpisami z własnych, lokalnych paczek. Gdy paczki brak, żeton zachowuje liczby z `keep` i znacznik `missingPack`.
+- Domyślnie do chmury może trafić tylko SRD na licencji CC i paczki bez śladów importu z zewnątrz. DM zmienia to przełącznikiem ☁ / 🔒 przy paczce (Dane → Paczki).
+- Pola pliku: `format`, `v`, `needs` (nazwy paczek potrzebnych do pełnego odtworzenia), `stripped` (liczba odnośników).
+
 ## Paczka portretów (`dm-art`)
 
 Portrety żetonów nie są częścią paczki z danymi. Zarządza się nimi w oknie **🧝 Portret** (sekcja „Paczki obrazów”). Własne paczki trafiają wyłącznie do pamięci przeglądarki DM-a i nie są nigdzie wysyłane. Na stół trafia tylko gotowy, zmniejszony obrazek żetonu.
