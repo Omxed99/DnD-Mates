@@ -10966,6 +10966,42 @@ addI18n({cloudYes:'cloud',cloudNo:'local only',cloudT:'Whether this pack’s con
   cloudQ:'Pozwolić zapisywać treść paczki „{0}” w chmurze? Zrób to tylko dla własnych treści albo na wolnej licencji (np. CC).',cloudBtn:'Kopia do chmury',cloudBtnT:'Pobierz kampanię w formacie chmury: bez tekstów z paczek „tylko lokalnie”',
   cloudDl:'☁ Zapisano kopię do chmury: {0} wpisów z paczek „tylko lokalnie” zastąpiono odnośnikami (potrzebne paczki: {1}).',cloudIn:'☁ Wczytano kopię z chmury: przywrócono {0} wpisów z Twoich paczek.{1}',cloudMiss:' Brak paczek dla: {0}.'});
 
+/* ================= m62: import z D&D Beyond — podklasa, pochodzenie, tło, atuty, ekwipunek i monety ================= */
+const ddbNorm=s=>String(s||'').toLowerCase().replace(/\([^)]*\)/g,' ').replace(/[’'`]/g,'').replace(/,?\s*\+\d+$/,'').replace(/[^a-z0-9]+/g,' ').trim();
+function ddbMatch(list,name){const n=String(name||'').toLowerCase().trim(),m=ddbNorm(name);if(!list||!n)return null;
+  return list.find(x=>String(x.name).toLowerCase()===n)||list.find(x=>ddbNorm(x.name)===m)||list.find(x=>m&&ddbNorm(x.name).startsWith(m+' '))||null}
+/* premie z przedmiotów liczą się tylko z przedmiotów założonych i (jeśli wymagają) zestrojonych — tak jak w D&D Beyond */
+function ddbActiveMods(raw){try{const o=JSON.parse(JSON.stringify(raw)),D=o&&o.data&&o.data.stats?o.data:o;const inv=new Map((D.inventory||[]).map(i=>[i.definition&&i.definition.id,i]));
+  if(D.modifiers&&Array.isArray(D.modifiers.item))D.modifiers.item=D.modifiers.item.filter(m=>{const it=inv.get(m.componentId);if(!it)return true;const d=it.definition||{};return!!it.equipped&&(!d.canAttune||!!it.isAttuned)});return o}catch(e){return raw}}
+const _dts62=ddbToSheet;ddbToSheet=function(raw){raw=ddbActiveMods(raw);const r=_dts62.call(this,raw);try{const D=raw&&raw.data&&raw.data.stats?raw.data:raw,info=r.sheet.info,st=r.stats;st.extra=[];
+  /* podklasy (każda klasa osobno) */
+  const subs=(D.classes||[]).map(c=>c.subclassDefinition&&c.subclassDefinition.name).filter(Boolean);
+  if(subs.length){info.subclass=subs.map(n=>{const s=(CAT.subclasses||[]).find(x=>ddbNorm(x.name)===ddbNorm(n));return s?s.name:n}).join(' / ');st.extra.push(tr('ddbSub',subs.join(', ')))}
+  /* pochodzenie: tylko nazwa do karty — liczby już policzył D&D Beyond */
+  const race=D.race&&(D.race.baseRaceName||D.race.fullName);const sp=ddbMatch(CAT.species,race)||ddbMatch(CAT.species,D.race&&D.race.fullName);
+  if(sp){info.species={id:sp.id,choices:{},size:sp.size,ddb:1};st.extra.push(tr('ddbSpecies',sp.name))}
+  /* tło */
+  const bgN=D.background&&D.background.definition&&D.background.definition.name;const bg=ddbMatch((typeof BACKGROUNDS!=='undefined'?BACKGROUNDS:[]).concat(CAT.backgrounds||[]),bgN);if(bg){info.background=bg.id;st.extra.push(tr('ddbBg',bg.name))}
+  /* atuty z katalogu (z mechaniką); pomijamy zwiększenia cech, bo są już w statystykach */
+  const fids=[],fmiss=[];(D.feats||[]).forEach(f=>{const n=f.definition&&f.definition.name;if(!n||/Ability Score Improvement|Ability Score Increase/i.test(n))return;const m=ddbMatch(CAT.feats,n);m?fids.push(m.id):fmiss.push(n)});
+  if(fids.length)info.feats=[...new Set(fids)];if(fids.length||fmiss.length)st.extra.push(tr('ddbFeats',fids.length,fids.length+fmiss.length)+(fmiss.length?' ('+tr('ddbMissing')+': '+fmiss.join(', ')+')':''));
+  /* ekwipunek: z katalogu albo jako własny przedmiot; KP zostaje z D&D Beyond */
+  const cat=itemCatalog(),items=[];let im=0;
+  /* rzeczy w Bag of Holding i podobnych nic nie ważą */const noW=new Set((D.inventory||[]).filter(e=>/Bag of Holding|Handy Haversack|Portable Hole/i.test((e.definition||{}).name||'')).map(e=>e.id));
+  (D.inventory||[]).forEach(e=>{const d=e.definition||{};if(!d.name)return;const b=ddbMatch(cat,d.name);
+    const it=b?Object.assign(JSON.parse(JSON.stringify(b)),{ref:b.id}):{name:d.name,kind:d.magic?'magic':/weapon/i.test(d.filterType||'')?'weapon':/armor/i.test(d.filterType||'')?'armor':'gear',weight:+d.weight||0,attune:!!d.canAttune};
+    delete it.id;if(b)im++;/* premie do KP i rzutów obronnych D&D Beyond już wliczył */if(it.acBonus)it.acBonus=0;if(it.saveBonus)it.saveBonus=0;Object.assign(it,{uid:uid(),qty:+e.quantity||1,equipped:!!e.equipped,attuned:!!e.isAttuned,weight:noW.has(e.containerEntityId)?0:Math.round((+d.weight||0)/Math.max(1,+d.bundleSize||1)*100)/100});if(b&&b.name!==d.name)it.name=d.name;items.push(it)});
+  if(items.length){info.items=items;info.acAuto=false;st.extra.push(tr('ddbItems',im,items.length))}
+  if(D.currencies){info.coins={cp:+D.currencies.cp||0,sp:+D.currencies.sp||0,ep:+D.currencies.ep||0,gp:+D.currencies.gp||0,pp:+D.currencies.pp||0}}
+  }catch(e){console.error(e)}return r};
+/* dopisek w dzienniku po imporcie */
+const _say62=say;say=function(txt,cls){const r=_say62.apply(this,arguments);try{if(ddbLast&&ddbLast.extra&&ddbLast.extra.length&&/HP \d+\/\d+, (AC|KP)/.test(String(txt))){const x=ddbLast.extra;ddbLast=null;_say62('📥 '+x.map(esc).join(' · '),'sys')}}catch(e){}return r};
+let ddbLast=null;{const _d62=ddbToSheet;ddbToSheet=function(){const r=_d62.apply(this,arguments);ddbLast=r&&r.stats;return r}}
+/* pochodzenie z D&D Beyond: odporności i PW już są w liczbach z importu — nie doliczamy drugi raz */
+try{const _sf62=speciesFx;speciesFx=function(info){const f=_sf62.apply(this,arguments);if(info&&info.species&&info.species.ddb&&f)return Object.assign({},f,{hp:0,resist:[]});return f}}catch(e){}
+addI18n({ddbSub:'subclass: {0}',ddbSpecies:'species: {0}',ddbBg:'background: {0}',ddbFeats:'feats {0}/{1}',ddbMissing:'not in the catalog',ddbItems:'items from the catalog {0}/{1} (the rest as custom items)'},
+ {ddbSub:'podklasa: {0}',ddbSpecies:'pochodzenie: {0}',ddbBg:'tło: {0}',ddbFeats:'atuty {0}/{1}',ddbMissing:'brak w katalogu',ddbItems:'przedmioty z katalogu {0}/{1} (reszta jako własne)'});
+
 </script>
 </body>
 </html>
