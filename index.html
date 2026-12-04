@@ -6397,7 +6397,7 @@ function pgExtras(){const t=smTok();if(!t||!t.sheet)return;const info=smInfo,E=w
     if(rit.length){const sel=E('select');sel.append(E('option',{value:'',textContent:'📜 '+tr('ritualBook')}));rit.forEach(s=>sel.append(E('option',{value:s.id,textContent:s.name})));sel.onchange=()=>{const d=getSpell(sel.value);if(d)ritualCast(tokById(t.id),d);sel.value=''};bar.append(sel)}
     sp.prepend(bar)}
   /* 59. druk / PDF */
-  const nav=Q('.pgTabs');if(nav&&!Q('#pgPrint')){const b=E('button',{id:'pgPrint',textContent:'🖨 PDF',title:tr('printT')});b.onclick=()=>{smCommit();setTimeout(()=>printSheet(tokById(t.id)),60)};nav.append(b)}}
+  const nav=Q('.pgTabs');if(nav&&!Q('#pgPrint')){const b=E('button',{id:'pgPrint',textContent:'🖨 PDF',title:tr('printT')});b.onclick=()=>{if(typeof printPick==='function'&&!b._go)return printPick(b);smCommit();setTimeout(()=>printSheet(tokById(t.id)),60)};nav.append(b)}}
 /* ---------- 59. karta do druku (Zapisz jako PDF) ---------- */
 function printSheet(t){if(!t||!t.sheet)return;const s=t.sheet,i=s.info||{},ab=i.abilities||{},sgn=v=>(v>=0?'+':'')+v;
   const cls=(i.classes||[]).map(c=>clsLabel(c.name)+' '+c.level).join(' / ')+(i.subclass?` (${i.subclass})`:'');
@@ -6413,18 +6413,18 @@ function printSheet(t){if(!t||!t.sheet)return;const s=t.sheet,i=s.info||{},ab=i.
   const fx=fxOf(t).map(f=>esc(f.n||f.c)).join(', ');
   const html=`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(t.name)}</title><style>
   @page{size:A4;margin:12mm}body{font:11pt Georgia,serif;color:#111;margin:0}h1{margin:0;font-size:22pt}h2{font-size:12pt;border-bottom:2px solid #7a1f1f;color:#7a1f1f;margin:10px 0 4px;text-transform:uppercase;letter-spacing:.05em}
-  h4{margin:6px 0 2px}.sub{color:#555}.row{display:flex;gap:8px;flex-wrap:wrap}.ab{border:2px solid #333;border-radius:8px;width:72px;text-align:center;padding:4px}.ab small{display:block;font-weight:bold}.ab b{font-size:18pt;display:block}
+  h4{margin:6px 0 2px}h2,h4{break-after:avoid}.sub{color:#555}.row{display:flex;gap:8px;flex-wrap:wrap}.ab{border:2px solid #333;border-radius:8px;width:72px;text-align:center;padding:4px}.ab small{display:block;font-weight:bold}.ab b{font-size:18pt;display:block}
   .box{border:1.5px solid #333;border-radius:6px;padding:4px 10px;text-align:center}.box b{font-size:15pt;display:block}.cols{columns:2;column-gap:20px}ul{margin:0;padding-left:0;list-style:none}li{margin:1px 0}
-  table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #bbb;padding:2px 6px;text-align:left}.grid{display:grid;grid-template-columns:1fr 2fr;gap:14px}p{margin:2px 0}small{color:#555}</style></head><body>
-  <h1>${esc(t.name)}</h1><div class="sub">${esc(cls)}${i.species?' · '+esc(i.species.name||i.species.id||''):''}${i.background?' · '+esc(i.background.name||i.background):''}${t.owner?' · '+esc(tr('playerL'))+': '+esc(t.owner):''}</div>
+  .hd{display:flex;gap:12px;align-items:center}.por{width:78px;height:78px;border-radius:10px;object-fit:cover;border:2px solid #333}table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #bbb;padding:2px 6px;text-align:left}.grid{display:grid;grid-template-columns:1fr 2fr;gap:14px}p{margin:2px 0}small{color:#555}</style></head><body>
+  <div class="hd">${t.img&&/^(data:image|https?:|art\/)/.test(t.img)?`<img class="por" src="${esc(t.img)}">`:''}<div><h1>${esc(t.name)}</h1><div class="sub">${esc(cls)}${i.species?' · '+esc(((CAT.species||[]).find(x=>x.id===i.species.id)||{}).name||i.species.name||i.species.id||''):''}${i.background?' · '+esc((bgById(i.background)||{}).name||i.background.name||i.background):''}${t.owner?' · '+esc(tr('playerL'))+': '+esc(t.owner):''}</div></div></div>
   <div class="row" style="margin-top:8px">${abil}</div>
   <div class="row" style="margin-top:8px"><div class="box"><small>${tr('armorClass')}</small><b>${s.ac}</b></div><div class="box"><small>${tr('hitPoints')}</small><b>${s.hp} / ${s.maxHp}</b></div><div class="box"><small>${tr('init')}</small><b>${i.abilities?sgn(initMod(i)):'—'}</b></div><div class="box"><small>${tr('speed')}</small><b>${i.speed||30} ft</b></div><div class="box"><small>${tr('profBonus')}</small><b>${sgn(i.prof||2)}</b></div>${i.spellDc?`<div class="box"><small>${tr('spellDc')}</small><b>${i.spellDc}</b></div><div class="box"><small>${tr('atk')}</small><b>${sgn(i.spellAtk)}</b></div>`:''}</div>
   <div class="grid"><div><h2>${tr('savesH')}</h2><ul>${saves}</ul><h2>${tr('skillsH')}</h2><ul style="font-size:10pt">${sk}</ul></div>
   <div><h2>${tr('tActions')}</h2><table><tr><th>${tr('weaponsT')}</th><th>${tr('colHit')}</th><th>${tr('damage')}</th></tr>${atk}</table>
   ${sp.length?`<h2>${tr('tSpellsT')}</h2>${sp.join('')}`:''}
   <h2>${tr('tItems')}</h2><ul class="cols">${items||'<li>—</li>'}</ul><p><b>${tr('currency')}:</b> ${coins}</p>
-  ${feats?`<h2>${tr('feats')}</h2><ul>${feats}</ul>`:''}${fx?`<p><b>${tr('fxNow')}:</b> ${fx}</p>`:''}${i.notes?`<h2>${tr('notesL')}</h2><p>${esc(i.notes)}</p>`:''}</div></div>
-  <p style="margin-top:14px"><small>GoblinVTT · ${new Date().toLocaleDateString()}</small></p></body></html>`;
+  ${feats?`<h2 class="p1f">${tr('feats')}</h2><ul class="p1f">${feats}</ul>`:''}${fx?`<p><b>${tr('fxNow')}:</b> ${fx}</p>`:''}${i.notes?`<h2>${tr('notesL')}</h2><p>${esc(i.notes)}</p>`:''}</div></div>
+  ${typeof printExtra==='function'?printExtra(t):''}<p style="margin-top:14px"><small>GoblinVTT · ${new Date().toLocaleDateString()}</small></p></body></html>`;
   let f=$('#printFrame');if(f)f.remove();f=hE('iframe',{id:'printFrame'});f.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0';document.body.append(f);
   const d=f.contentWindow.document;d.open();d.write(html);d.close();setTimeout(()=>{try{f.contentWindow.focus();f.contentWindow.print()}catch(e){}},300)}
 /* ---------- 60. podpowiedzi w czacie: stany i czary ---------- */
@@ -9795,10 +9795,10 @@ function convExt(files,opt){opt=opt||{};const J=p=>files[p];const S=new Set(opt.
   ((J('magicvariants.json')||{}).magicvariant||[]).filter(v=>v.inherits&&S.has(v.inherits.source)).forEach(v=>mv5(v,bases.filter(b=>b.source==='XPHB')).forEach(o=>{o.book=v.inherits.source;o.fsrc=v.inherits.source+(v.inherits.page?' p.'+v.inherits.page:'');pk(v.inherits.source).items.push(o)}));
   /* gatunki */
   const rFl=fluff5((J('fluff-races.json')||{}).raceFluff);const races=cp5((J('races.json')||{}).race||[]).filter(in24);const cntN={};races.forEach(x=>cntN[x.name]=(cntN[x.name]||0)+1);
-  races.forEach(x=>{if(skip('species',x)){stats.skipSrd++;return}const o=ra5(x,cntN[x.name]>1&&x.source!=='XPHB');const f=rFl.get((x.name+'|'+x.source).toLowerCase());if(f)o.fluff=f;put('species',x,o)});
+  const FLO={species:{},backgrounds:{}};races.forEach(x=>{if(skip('species',x)){stats.skipSrd++;const f=rFl.get((x.name+'|'+x.source).toLowerCase());if(f)FLO.species[ra5(x,false).id]=f;return}const o=ra5(x,cntN[x.name]>1&&x.source!=='XPHB');const f=rFl.get((x.name+'|'+x.source).toLowerCase());if(f)o.fluff=f;put('species',x,o)});
   /* pochodzenia */
   const bFl=fluff5((J('fluff-backgrounds.json')||{}).backgroundFluff);
-  cp5((J('backgrounds.json')||{}).background||[]).filter(in24).forEach(x=>{if(skip('backgrounds',x)){stats.skipSrd++;return}const o=bg5(x);const f=bFl.get((x.name+'|'+x.source).toLowerCase());if(f)o.fluff=f;put('backgrounds',x,o)});
+  cp5((J('backgrounds.json')||{}).background||[]).filter(in24).forEach(x=>{if(skip('backgrounds',x)){stats.skipSrd++;const f=bFl.get((x.name+'|'+x.source).toLowerCase());if(f)FLO.backgrounds[bg5(x).id]=f;return}const o=bg5(x);const f=bFl.get((x.name+'|'+x.source).toLowerCase());if(f)o.fluff=f;put('backgrounds',x,o)});
   /* featy (konwerter featów z m42–m45) */
   const fFl=fluff5((J('fluff-feats.json')||{}).featFluff);const fe=((J('feats.json')||{}).feat||[]).filter(in24);
   const hf=new Set(opt.haveFeats||[]);if(fe.length&&typeof from5e==='function'){fe.forEach(x=>{if(skip('feats',x)){stats.skipSrd++;return}if(hf.has(sl5(x.name))){stats.keptFeats=(stats.keptFeats||0)+1;return}const p=from5e([x]);const o=p&&p.feats&&p.feats[0];if(!o)return;const f=fFl.get((x.name+'|'+x.source).toLowerCase());if(f)o.fluff=f;put('feats',x,o)})}
@@ -9813,6 +9813,8 @@ function convExt(files,opt){opt=opt||{};const J=p=>files[p];const S=new Set(opt.
     return r5(v)};
   const fixObj=(o,it)=>{if(Array.isArray(o))return o.map(x=>fixObj(x,it));if(!o||typeof o!=='object')return fixStr(o,it);for(const k of Object.keys(o))o[k]=fixObj(o[k],it);return o};
   Object.values(P).forEach(p=>['spells','monsters','feats','species','backgrounds','items','subclasses'].forEach(k=>p[k].forEach(x=>fixObj(x,SRCX.get(x)||x))));
+  /* opisy fabularne do wpisów, które są już w SRD (same opisy, bez mechaniki) — doklejane do istniejących wpisów */
+  {const ps=Object.values(P).filter(p=>B5.SRD_KINDS.concat(['items','subclasses']).some(k=>p[k].length));const host=ps.find(p=>/XPHB/i.test(p.id||''))||ps[0];if(host&&(Object.keys(FLO.species).length||Object.keys(FLO.backgrounds).length))host.fluffs=FLO}
   return{packs:Object.values(P).filter(p=>B5.SRD_KINDS.concat(['items','subclasses']).some(k=>p[k].length)),stats,books:[...S]}}
 
 /* ================= w grze: import folderu ================= */
@@ -11012,6 +11014,71 @@ let ddbLast=null;{const _d62=ddbToSheet;ddbToSheet=function(){const r=_d62.apply
 try{const _sf62=speciesFx;speciesFx=function(info){const f=_sf62.apply(this,arguments);if(info&&info.species&&info.species.ddb&&f)return Object.assign({},f,{hp:0,resist:[]});return f}}catch(e){}
 addI18n({ddbSub:'subclass: {0}',ddbSpecies:'species: {0}',ddbBg:'background: {0}',ddbFeats:'feats {0}/{1}',ddbMissing:'not in the catalog',ddbItems:'items from the catalog {0}/{1} (the rest as custom items)'},
  {ddbSub:'podklasa: {0}',ddbSpecies:'pochodzenie: {0}',ddbBg:'tło: {0}',ddbFeats:'atuty {0}/{1}',ddbMissing:'brak w katalogu',ddbItems:'przedmioty z katalogu {0}/{1} (reszta jako własne)'});
+
+/* ================= m63: pełna karta do druku — opisy, fluff, cechy, czary, przedmioty ================= */
+/* fluff dla wbudowanych (SRD) pochodzeń/przeszłości dostarczany przez paczki w polu "fluffs" — trzymany osobno, nie zmienia danych bazowych */
+const FLX={species:{},backgrounds:{}};
+const _cp63=cleanPack;cleanPack=function(raw){const out=_cp63(raw);try{const f=raw&&raw.fluffs;if(f&&typeof f==='object'){const o={species:{},backgrounds:{}};
+  ['species','backgrounds'].forEach(k=>{const m=f[k];if(m&&typeof m==='object')Object.keys(m).slice(0,200).forEach(id=>{if(typeof m[id]==='string'&&/^[\w-]{1,60}$/.test(id))o[k][id]=m[id].slice(0,4000)})});
+  if(Object.keys(o.species).length||Object.keys(o.backgrounds).length)out.fluffs=o}}catch(e){}return out};
+const _lc63=loadCatalog;loadCatalog=async function(){const r=await _lc63.apply(this,arguments);try{FLX.species={};FLX.backgrounds={};(r||[]).forEach(p=>{if(p&&p.fluffs){Object.assign(FLX.species,p.fluffs.species||{});Object.assign(FLX.backgrounds,p.fluffs.backgrounds||{})}})}catch(e){}return r};
+const fluffOf=(k,x)=>x?(x.fluff||FLX[k][x.id]||''):'';
+
+let PDF_MODE='full';
+const pTxt=s=>{s=String(s||'').trim();if(!s)return'';return'<p>'+esc(s).replace(/\n+/g,'</p><p>')+'</p>'};
+const pCap=s=>s?String(s).charAt(0).toUpperCase()+String(s).slice(1):'';
+function printExtra(t){if(PDF_MODE!=='full'||!t||!t.sheet)return'';const i=t.sheet.info||{},out=[];
+  const sec=(h,body)=>{if(body&&body.trim())out.push(`<section class="dsec"><h2>${h}</h2><div class="dcols">${body}</div></section>`)};
+  const blk=(name,meta,text,extra)=>`<div class="ent${String(text||'').length>700?' long':''}"><h3>${esc(name)}${meta?` <small>${meta}</small>`:''}</h3>${extra||''}${pTxt(text)}</div>`;
+  /* pochodzenie */
+  try{if(i.species){const sp=(CAT.species||[]).find(x=>x.id===i.species.id);if(sp){const fl=fluffOf('species',sp);
+    const meta=[sp.size,sp.speed?sp.speed+' ft':'',sp.darkvision?tr('pdfDv',sp.darkvision):''].filter(Boolean).join(' · ');
+    sec(tr('pdfSpecies')+': '+esc(sp.name),(meta?`<p class="meta">${esc(meta)}</p>`:'')+(fl?`<div class="fluff">${pTxt(fl)}</div>`:'')+(sp.desc?pTxt(sp.desc):'')+(sp.traits||[]).map(x=>blk(x.name,'',x.text)).join(''))}}}catch(e){}
+  /* przeszłość */
+  try{const bg=bgById(i.background);if(bg){const fl=fluffOf('backgrounds',bg);let feat='';try{const f=(CAT.feats||[]).find(x=>x.id===bg.feat);if(f||bg.feat)feat=f?f.name:bg.feat}catch(e){}
+    const meta=[(bg.abilities||[]).map(k=>ABIL_PL[k]||k).join(', '),(bg.skills||[]).map(k=>{const s=SKILLS.find(x=>x[0]===k);return s?s[1]:k}).join(', '),bg.tool||'',feat?tr('pdfOrigin',feat):''].filter(Boolean);
+    sec(tr('pdfBg')+': '+esc(bg.name),(fl?`<div class="fluff">${pTxt(fl)}</div>`:'')+pTxt(bg.desc)+(meta.length?`<ul class="meta">${meta.map(m=>`<li>${esc(m)}</li>`).join('')}</ul>`:''))}}catch(e){}
+  /* cechy klas i podklas */
+  try{(i.classes||[]).forEach(c=>{const L=c.level||1;const fs=(clsFeats(c.name)||[]).filter(f=>(f.level||1)<=L&&f.text);
+    let body=fs.map(f=>blk(f.name,tr('pdfLvl',f.level||1),f.text)).join('');
+    const sb=typeof subFor==='function'?subFor(i,c.name):null;
+    if(sb){body+=`<h3 class="subh">${esc(sb.name)}</h3>`+(sb.desc?`<div class="fluff">${pTxt(sb.desc)}</div>`:'')+(sb.features||[]).filter(f=>(f.level||3)<=L).map(f=>blk(f.name,tr('pdfLvl',f.level),f.text)).join('')}
+    sec(tr('pdfClassF',clsLabel(c.name),L),body)})}catch(e){}
+  /* atuty */
+  try{const fe=(i.feats||[]).map(id=>(CAT.feats||[]).find(x=>x.id===id)||(typeof EXTRA_FEATS!=='undefined'&&EXTRA_FEATS.find?EXTRA_FEATS.find(x=>x.id===id):null)).filter(Boolean);
+    sec(tr('feats'),fe.map(f=>blk(f.name,f.prereq?esc(tr('pdfPre',f.prereq)):'',f.desc)).join(''))}catch(e){}
+  /* czary */
+  try{const ids=new Set(t.sheet.spells||[]);Object.values(i.book||{}).forEach(b=>[...(b.c||[]),...(b.p||[])].forEach(x=>ids.add(x)));
+    const l=[...ids].map(getSpell).filter(Boolean).sort((a,b)=>(a.level||0)-(b.level||0)||a.name.localeCompare(b.name));
+    sec(tr('tSpellsT'),l.map(x=>{const lv=x.level?tr('slotL',x.level):tr('cantrips');const meta=esc(lv+' · '+pCap(x.school||''))+(x.concentration?' · ©':'')+(x.ritual?' · ®':'');
+      const comp=(x.components||[]).join(', ')+(x.material?` (${x.material})`:'');
+      const rows=[[tr('pdfCast'),x.castingTime],[tr('pdfRange'),x.rangeText||(x.range?x.range+' ft':'')],[tr('pdfComp'),comp],[tr('pdfDur'),x.duration]].filter(r=>r[1]);
+      return blk(x.name,meta,x.desc,rows.length?`<p class="stat">${rows.map(r=>`<b>${esc(r[0])}:</b> ${esc(r[1])}`).join(' · ')}</p>`:'')+(x.higher?`<p class="hi"><b>${tr('pdfHigher')}:</b> ${esc(x.higher)}</p>`:'')}).join(''))}catch(e){}
+  /* przedmioty z opisem: najpierw zestrojone/założone/magiczne */
+  try{const cat=itemCatalog(),by=n=>cat.find(x=>x.name&&x.name.toLowerCase()===String(n||'').toLowerCase());
+    const rank=x=>(x.attuned?0:x.equipped?1:2)*2+(x.kind==='magic'||x.rarity?0:1);
+    const its=(i.items||[]).map(x=>{const c=by(x.name)||{};return{x,desc:x.desc||c.desc||'',fluff:x.fluff||c.fluff||'',rarity:x.rarity||c.rarity||'',att:x.attune||c.attune}}).filter(o=>o.desc||o.fluff).filter((o,k,a)=>a.findIndex(q=>q.x.name.toLowerCase()===o.x.name.toLowerCase())===k).sort((a,b)=>rank(a.x)-rank(b.x));
+    sec(tr('tItems'),its.map(o=>{const meta=[o.rarity&&pCap(o.rarity),o.att?tr('pdfAtt'):'',o.x.attuned?'✦':'',o.x.equipped?'■':''].filter(Boolean).join(' · ');
+      return blk(o.x.name+(o.x.qty>1?' ×'+o.x.qty:''),esc(meta),o.desc,o.fluff?`<div class="fluff">${pTxt(o.fluff)}</div>`:'')}).join(''))}catch(e){}
+  if(!out.length)return'';
+  return`<style>.p1f{display:none}ul.cols{font-size:9.5pt}.dpage{page-break-before:always;break-before:page}.dsec{margin-bottom:6px}.ent{break-inside:avoid;margin:5px 0 7px}.ent.long{break-inside:auto}.ent h3{break-after:avoid;font-size:11pt;margin:0 0 1px}.ent h3 small{font-weight:normal;font-style:italic}
+  .ent p,.dsec>p{margin:0 0 3px;font-size:9.5pt;line-height:1.35;text-align:justify}.fluff p{font-style:italic;color:#333}.fluff{border-left:3px solid #c9a96e;padding-left:8px;margin:3px 0 6px}
+  .stat{font-size:9pt!important;color:#333}.hi{font-size:9pt!important}.meta{font-size:9.5pt;color:#444}ul.meta{padding-left:0}.subh{color:#7a1f1f;margin:10px 0 2px;font-size:12pt}
+  .dcols{columns:2;column-gap:18px;column-rule:1px solid #ddd}.dsec h2{break-after:avoid}h2{break-after:avoid}</style><div class="dpage">${out.join('')}</div>`}
+
+/* wybór: pełna / skrócona przed drukiem (przycisk może być w osobnym oknie karty) */
+function printPick(b){const d=b.ownerDocument;let m=d.getElementById('pdfMenu');if(m){m.remove();return}
+  m=d.createElement('div');m.id='pdfMenu';const r=b.getBoundingClientRect();m.style.cssText=`position:fixed;z-index:9999;top:${r.bottom+4}px;left:${Math.max(4,r.right-240)}px;width:240px;background:#1c2234;border:1px solid #3a4562;border-radius:8px;padding:6px;display:flex;flex-direction:column;gap:4px;box-shadow:0 6px 20px #0008`;
+  [['full','📖 '+tr('pdfFull'),tr('pdfFullT')],['short','📄 '+tr('pdfShort'),tr('pdfShortT')]].forEach(([mode,l,h])=>{const x=d.createElement('button');x.className='pdfOpt';x.dataset.mode=mode;x.style.cssText='text-align:left;padding:6px 8px;white-space:normal';x.innerHTML=`<b>${esc(l)}</b><br><small style="opacity:.75">${esc(h)}</small>`;
+    x.onclick=()=>{m.remove();PDF_MODE=mode;b._go=true;try{b.onclick()}finally{b._go=false}};m.append(x)});
+  d.body.append(m);setTimeout(()=>d.addEventListener('mousedown',function f(e){if(!m.contains(e.target)){m.remove();d.removeEventListener('mousedown',f)}}),0)}
+
+addI18n({pdfFull:'Full sheet',pdfFullT:'with descriptions: species, background, features, feats, spells, items',pdfShort:'Short sheet',pdfShortT:'one page, names only',
+  pdfSpecies:'Species',pdfBg:'Background',pdfClassF:'{0} {1} — features',pdfLvl:'level {0}',pdfDv:'darkvision {0} ft',pdfOrigin:'origin feat: {0}',pdfPre:'requires: {0}',
+  pdfCast:'Casting time',pdfRange:'Range',pdfComp:'Components',pdfDur:'Duration',pdfHigher:'At higher levels',pdfAtt:'requires attunement'},
+ {pdfFull:'Pełna karta',pdfFullT:'z opisami: pochodzenie, przeszłość, cechy, atuty, czary, przedmioty',pdfShort:'Skrócona karta',pdfShortT:'jedna strona, same nazwy',
+  pdfSpecies:'Pochodzenie',pdfBg:'Przeszłość',pdfClassF:'{0} {1} — cechy',pdfLvl:'poziom {0}',pdfDv:'widzenie w ciemności {0} ft',pdfOrigin:'atut pochodzenia: {0}',pdfPre:'wymaga: {0}',
+  pdfCast:'Czas rzucania',pdfRange:'Zasięg',pdfComp:'Komponenty',pdfDur:'Czas trwania',pdfHigher:'Na wyższych poziomach',pdfAtt:'wymaga zestrojenia'});
 
 </script>
 </body>
