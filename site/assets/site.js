@@ -4,10 +4,10 @@ import { pbkdfKey } from './kdf.js';
 const T = {
   pl: {
     news: 'Aktualności', streams: 'Streamy', play: 'Zagraj', login: 'Zaloguj się', register: 'Załóż konto', logout: 'Wyloguj', campaigns: 'Moje kampanie',
-    heroTitle: 'Wirtualny stół, który <span>liczy za Ciebie</span>', heroLead: 'GoblinVTT to animowany stół do D&D 5e (zasady 2024). Ataki, czary, obrażenia i efekty liczą się same, a Ty możesz skupić się na opowieści.',
+    heroTitle: 'Wirtualny stół, który <span>liczy za Ciebie</span>', heroLead: 'GoblinVTT to animowany stół do gier fantasy 5E (zasady 2024, SRD 5.2). Ataki, czary, obrażenia i efekty liczą się same, a Ty możesz skupić się na opowieści.',
     openTable: 'Otwórz stół', joinCode: 'Kod pokoju od MG', join: 'Dołącz', joinHint: 'Gracze dołączają bez konta — wystarczy kod albo link od Mistrza Gry.',
     f1: 'Animowana walka', f1d: 'Pociski, promienie, wybuchy i liczby obrażeń prosto na mapie.', f2: 'Zasady w tle', f2d: 'Trafienia, rzuty obronne, czary na wyższych poziomach i cechy klas liczą się same.',
-    f3: 'Karty postaci', f3d: 'Import z D&D Beyond, rzuty z karty, zasoby i odpoczynki.', f4: 'Twoje paczki', f4d: 'SRD 5.2 w zestawie. Własne paczki wczytujesz z komputera — nie trzymamy ich na serwerze.',
+    f3: 'Karty postaci', f3d: 'Kreator postaci, rzuty z karty, zasoby i odpoczynki.', f4: 'Twoje paczki', f4d: 'SRD 5.2 w zestawie. Własne paczki wczytujesz z komputera — nie trzymamy ich na serwerze.',
     newsEmpty: 'Na razie cisza — pierwsze wpisy już wkrótce.', streamsLead: 'Wkrótce pokażemy tu streamy sesji prowadzonych w GoblinVTT.', streamSoon: 'Miejsce na stream', streamYou: 'Streamujesz sesje? Daj znać!',
     footer: 'GoblinVTT to niezależny projekt kompatybilny z 5E, niezwiązany z Wizards of the Coast. Zawiera materiał z System Reference Document 5.2.1 („SRD 5.2.1”) Wizards of the Coast LLC, dostępny na licencji CC BY 4.0.',
     privacy: 'Prywatność', licenses: 'Licencje',
@@ -24,10 +24,10 @@ const T = {
   },
   en: {
     news: 'News', streams: 'Streams', play: 'Play', login: 'Sign in', register: 'Create account', logout: 'Sign out', campaigns: 'My campaigns',
-    heroTitle: 'A virtual tabletop that <span>does the math</span>', heroLead: 'GoblinVTT is an animated tabletop for D&D 5e (2024 rules). Attacks, spells, damage and effects resolve themselves, so you can focus on the story.',
+    heroTitle: 'A virtual tabletop that <span>does the math</span>', heroLead: 'GoblinVTT is an animated tabletop for 5E fantasy games (2024 rules, SRD 5.2). Attacks, spells, damage and effects resolve themselves, so you can focus on the story.',
     openTable: 'Open a table', joinCode: 'Room code from your DM', join: 'Join', joinHint: 'Players join without an account — all they need is the code or link from the DM.',
     f1: 'Animated combat', f1d: 'Projectiles, beams, explosions and damage numbers right on the map.', f2: 'Rules in the background', f2d: 'Hits, saves, upcasting and class features are calculated for you.',
-    f3: 'Character sheets', f3d: 'D&D Beyond import, rolls from the sheet, resources and rests.', f4: 'Your packs', f4d: 'SRD 5.2 included. Load your own packs from your computer — we do not store them.',
+    f3: 'Character sheets', f3d: 'Character wizard, rolls from the sheet, resources and rests.', f4: 'Your packs', f4d: 'SRD 5.2 included. Load your own packs from your computer — we do not store them.',
     newsEmpty: 'Nothing here yet — first posts coming soon.', streamsLead: 'Soon you will find streams of sessions run in GoblinVTT here.', streamSoon: 'Stream slot', streamYou: 'Do you stream your sessions? Let us know!',
     footer: 'GoblinVTT is an independent 5E-compatible project, not affiliated with Wizards of the Coast. This work includes material from the System Reference Document 5.2.1 ("SRD 5.2.1") by Wizards of the Coast LLC, licensed under CC BY 4.0.',
     privacy: 'Privacy', licenses: 'Licenses',
