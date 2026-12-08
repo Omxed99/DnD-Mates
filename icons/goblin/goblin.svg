@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- uszy: szeroko na boki -->
+  <path d="M142 212 C98 182 42 140 2 100 C18 196 62 282 140 326 Z" fill="#336b1f"/>
+  <path d="M144 228 C108 204 64 170 30 138 C50 206 86 266 142 304 Z" fill="#5a9a32"/>
+  <path d="M370 212 C414 182 470 140 510 100 C494 196 450 282 372 326 Z" fill="#336b1f"/>
+  <path d="M368 228 C404 204 448 170 482 138 C462 206 426 266 370 304 Z" fill="#5a9a32"/>
+  <!-- dwa srebrne kolczyki na lewym uchu goblina (po prawej stronie obrazka) -->
+  <g fill="none" stroke-linecap="round">
+    <circle cx="442" cy="256" r="17" stroke="#4d545e" stroke-width="10"/>
+    <circle cx="442" cy="256" r="17" stroke="#d9dde3" stroke-width="5.5"/>
+    <path d="M430 244 A17 17 0 0 1 454 245" stroke="#ffffff" stroke-width="2.6"/>
+    <circle cx="405" cy="295" r="14" stroke="#4d545e" stroke-width="9"/>
+    <circle cx="405" cy="295" r="14" stroke="#c9ced6" stroke-width="5"/>
+    <path d="M395 285 A14 14 0 0 1 415 286" stroke="#ffffff" stroke-width="2.3"/>
+  </g>
+  <!-- głowa -->
+  <path d="M256 56 C346 56 398 124 400 204 C402 250 396 288 384 316 C360 382 300 454 256 480 C212 454 152 382 128 316 C116 288 110 250 112 204 C114 124 166 56 256 56 Z" fill="#7db343"/>
+  <!-- cień policzków -->
+  <path d="M128 318 C152 384 212 454 256 480 C300 454 360 384 384 318 C356 392 306 440 256 450 C206 440 156 392 128 318 Z" fill="#6ea33a"/>
+  <!-- brodawki -->
+  <circle cx="224" cy="104" r="14" fill="#6a9e35"/><circle cx="300" cy="118" r="9" fill="#6a9e35"/><circle cx="262" cy="160" r="9" fill="#6a9e35"/>
+  <!-- oczodoły -->
+  <ellipse cx="200" cy="246" rx="48" ry="38" fill="#69a035"/>
+  <ellipse cx="312" cy="246" rx="48" ry="38" fill="#69a035"/>
+  <!-- oczy -->
+  <path d="M164 238 C176 222 206 218 232 236 C224 258 198 266 178 258 C168 254 164 246 164 238 Z" fill="#f2f2ef"/>
+  <path d="M348 238 C336 222 306 218 280 236 C288 258 314 266 334 258 C344 254 348 246 348 238 Z" fill="#f2f2ef"/>
+  <path d="M206 226 C214 236 214 252 204 262 C196 252 196 236 206 226 Z" fill="#1f2a33"/>
+  <path d="M306 226 C314 236 314 252 304 262 C296 252 296 236 306 226 Z" fill="#1f2a33"/>
+  <!-- brwi: groźne -->
+  <path d="M120 214 C150 186 186 178 214 196 C236 210 256 210 258 226 C258 240 246 242 236 238 C214 228 192 220 168 226 C150 232 136 236 124 232 C116 228 114 220 120 214 Z" fill="#558a2c"/>
+  <path d="M392 214 C362 186 326 178 298 196 C276 210 256 210 254 226 C254 240 266 242 276 238 C298 228 320 220 344 226 C362 232 376 236 388 232 C396 228 398 220 392 214 Z" fill="#558a2c"/>
+  <!-- uśmiech -->
+  <defs><clipPath id="teeth"><path d="M150 326 C204 366 308 366 362 326 C342 390 300 420 256 422 C212 420 170 390 150 326 Z"/></clipPath></defs>
+  <path d="M138 316 C196 366 316 366 374 316 C358 402 308 444 256 450 C204 444 154 402 138 316 Z" fill="#4f8228"/>
+  <path d="M150 326 C204 366 308 366 362 326 C342 390 300 420 256 422 C212 420 170 390 150 326 Z" fill="#f1efe9"/>
+  <g clip-path="url(#teeth)" fill="#d8cfc8"><rect x="176" y="320" width="17" height="120"/><rect x="210" y="320" width="17" height="120"/><rect x="285" y="320" width="17" height="120"/><rect x="319" y="320" width="17" height="120"/></g>
+  <!-- nos -->
+  <path d="M238 266 C238 252 274 252 274 266 C276 300 284 330 290 356 C292 376 276 394 256 394 C236 394 220 376 222 356 C228 330 236 300 238 266 Z" fill="#6ea33a"/>
+  <path d="M222 330 C206 326 196 342 200 356 C204 368 214 376 226 374 Z" fill="#558a2c"/>
+  <path d="M290 330 C306 326 316 342 312 356 C308 368 298 376 286 374 Z" fill="#558a2c"/>
+</svg>
