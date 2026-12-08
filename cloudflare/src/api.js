@@ -1,0 +1,134 @@
+/* API konta i kampanii: /api/*  (bez zależności od Cloudflare — testowalne w Node).
+   deps: { acc: obiekt z metodami AccountsCore (RPC do Durable Object albo zwykła instancja),
+           camp(id): { fetch(Request) } — magazyn danych jednej kampanii,
+           now(): ms } */
+export const COOKIE = 'gv_s';
+const JSONH = { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' };
+export const json = (o, status = 200, extra = {}) => new Response(JSON.stringify(o), { status, headers: { ...JSONH, ...extra } });
+
+export function cookieOf(req, name) {
+  const m = new RegExp('(?:^|;\\s*)' + name + '=([^;]+)').exec(req.headers.get('Cookie') || '');
+  return m ? decodeURIComponent(m[1]) : null;
+}
+export const setCookie = (name, val, maxAge, secure = true) =>
+  `${name}=${encodeURIComponent(val)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${secure ? '; Secure' : ''}`;
+const isSecure = (url) => url.protocol === 'https:';
+
+/* żądania zmieniające dane muszą przyjść z naszej strony (ochrona przed CSRF) */
+function sameOrigin(req, url) {
+  const o = req.headers.get('Origin');
+  if (o) return o === url.origin;
+  const s = req.headers.get('Sec-Fetch-Site');
+  return !s || s === 'same-origin' || s === 'none';
+}
+async function body(req) { try { return await req.json(); } catch (e) { return {}; } }
+
+export async function currentUser(req, deps) {
+  const tok = cookieOf(req, COOKIE);
+  return tok ? await deps.acc.sessionUser(tok) : null;
+}
+
+export const PROVIDERS = {
+  discord: {
+    auth: 'https://discord.com/oauth2/authorize', token: 'https://discord.com/api/oauth2/token', scope: 'identify email',
+    id: (env) => env.DISCORD_CLIENT_ID, secret: (env) => env.DISCORD_CLIENT_SECRET,
+    async user(tok, f) { const r = await f('https://discord.com/api/users/@me', { headers: { Authorization: 'Bearer ' + tok } }); const u = await r.json();
+      return { pid: u.id, email: u.email, emailVerified: !!u.verified, name: u.global_name || u.username }; },
+  },
+  google: {
+    auth: 'https://accounts.google.com/o/oauth2/v2/auth', token: 'https://oauth2.googleapis.com/token', scope: 'openid email profile',
+    id: (env) => env.GOOGLE_CLIENT_ID, secret: (env) => env.GOOGLE_CLIENT_SECRET,
+    async user(tok, f) { const r = await f('https://openidconnect.googleapis.com/v1/userinfo', { headers: { Authorization: 'Bearer ' + tok } }); const u = await r.json();
+      return { pid: u.sub, email: u.email, emailVerified: !!u.email_verified, name: u.name }; },
+  },
+};
+const safeNext = (n) => (typeof n === 'string' && /^\/[\w\-/?=&#.%]*$/.test(n) && !n.startsWith('//') ? n : '/campaigns');
+
+export async function handleApi(req, env, deps) {
+  const url = new URL(req.url), p = url.pathname, m = req.method, secure = isSecure(url), fetchFn = deps.fetch || fetch;
+  const ip = req.headers.get('CF-Connecting-IP') || '';
+  if (m !== 'GET' && m !== 'HEAD' && !p.includes('/callback') && !sameOrigin(req, url)) return json({ error: 'origin' }, 403);
+  const sessionCookie = (tok) => setCookie(COOKIE, tok, 30 * 86400, secure);
+
+  if (p === '/api/auth/providers') return json({ providers: Object.keys(PROVIDERS).filter((k) => PROVIDERS[k].id(env) && PROVIDERS[k].secret(env)) });
+
+  if (p === '/api/register' && m === 'POST') {
+    const b = await body(req); const r = await deps.acc.register({ email: b.email, name: b.name, key: b.key, lang: b.lang });
+    if (r.error) return json({ error: r.error }, r.error === 'exists' ? 409 : 400);
+    return json({ user: r.user }, 200, { 'Set-Cookie': sessionCookie(r.token) });
+  }
+  if (p === '/api/login' && m === 'POST') {
+    const b = await body(req); const r = await deps.acc.login({ email: b.email, key: b.key, ip });
+    if (r.error) return json({ error: r.error }, r.error === 'locked' ? 429 : 401);
+    return json({ user: r.user }, 200, { 'Set-Cookie': sessionCookie(r.token) });
+  }
+  if (p === '/api/logout' && m === 'POST') {
+    await deps.acc.logout(cookieOf(req, COOKIE));
+    return json({ ok: true }, 200, { 'Set-Cookie': setCookie(COOKIE, '', 0, secure) });
+  }
+
+  /* --- Discord / Google --- */
+  const om = /^\/api\/oauth\/(discord|google)\/(start|callback)$/.exec(p);
+  if (om) {
+    const prov = PROVIDERS[om[1]], cid = prov.id(env), sec = prov.secret(env);
+    if (!cid || !sec) return json({ error: 'disabled' }, 404);
+    const redirect = url.origin + `/api/oauth/${om[1]}/callback`;
+    if (om[2] === 'start') {
+      const state = crypto.randomUUID().replace(/-/g, '');
+      const q = new URLSearchParams({ client_id: cid, redirect_uri: redirect, response_type: 'code', scope: prov.scope, state, prompt: om[1] === 'google' ? 'select_account' : 'consent' });
+      return new Response(null, { status: 302, headers: { Location: prov.auth + '?' + q, 'Set-Cookie': setCookie('gv_os', state + '|' + safeNext(url.searchParams.get('next')), 600, secure), 'cache-control': 'no-store' } });
+    }
+    const st = (cookieOf(req, 'gv_os') || '').split('|'), next = safeNext(st.slice(1).join('|'));
+    const fail = (why) => new Response(null, { status: 302, headers: { Location: '/?login=1&err=' + why, 'Set-Cookie': setCookie('gv_os', '', 0, secure) } });
+    if (!st[0] || st[0] !== url.searchParams.get('state') || !url.searchParams.get('code')) return fail('state');
+    try {
+      const tr = await fetchFn(prov.token, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded', accept: 'application/json' },
+        body: new URLSearchParams({ client_id: cid, client_secret: sec, grant_type: 'authorization_code', code: url.searchParams.get('code'), redirect_uri: redirect }) });
+      const tj = await tr.json(); if (!tj.access_token) return fail('token');
+      const u = await prov.user(tj.access_token, fetchFn);
+      const r = await deps.acc.oauthLogin({ provider: om[1], pid: u.pid, email: u.email, emailVerified: u.emailVerified, name: u.name });
+      if (r.error) return fail('account');
+      const h = new Headers({ Location: next, 'cache-control': 'no-store' });
+      h.append('Set-Cookie', sessionCookie(r.token)); h.append('Set-Cookie', setCookie('gv_os', '', 0, secure));
+      return new Response(null, { status: 302, headers: h });
+    } catch (e) { return fail('provider'); }
+  }
+
+  /* --- wymagają zalogowania --- */
+  const user = await currentUser(req, deps);
+  if (p === '/api/me' && m === 'GET') return user ? json({ user }) : json({ user: null }, 401);
+  if (!user) return json({ error: 'login' }, 401);
+
+  if (p === '/api/me' && m === 'PATCH') { const b = await body(req); return json(await deps.acc.setProfile(user.id, b)); }
+  if (p === '/api/password' && m === 'POST') { const b = await body(req); const r = await deps.acc.changePassword(user.id, b); return json(r, r.error ? 400 : 200); }
+
+  if (p === '/api/account' && m === 'DELETE') {
+    const r = await deps.acc.deleteUser(user.id);
+    for (const id of r.campaigns || []) await deps.camp(id).fetch(new Request('https://camp/data', { method: 'DELETE' }));
+    return json({ ok: true }, 200, { 'Set-Cookie': setCookie(COOKIE, '', 0, secure) });
+  }
+  if (p === '/api/campaigns') {
+    if (m === 'GET') return json({ campaigns: await deps.acc.campaigns(user.id) });
+    if (m === 'POST') { const b = await body(req); const r = await deps.acc.createCampaign(user.id, b.name); return json(r, r.error ? 400 : 200); }
+  }
+  const cm = /^\/api\/campaigns\/(c[0-9a-f]{18})(\/data)?$/.exec(p);
+  if (cm) {
+    const id = cm[1], c = await deps.acc.campaign(id);
+    if (!c || c.owner !== user.id) return json({ error: 'notfound' }, 404);
+    if (!cm[2]) {
+      if (m === 'GET') return json({ campaign: c });
+      if (m === 'PATCH') { const b = await body(req); const r = await deps.acc.renameCampaign(user.id, id, b.name); return json(r, r.error ? 400 : 200); }
+      if (m === 'DELETE') { await deps.camp(id).fetch(new Request('https://camp/data', { method: 'DELETE' })); return json(await deps.acc.deleteCampaign(user.id, id)); }
+    } else {
+      if (m === 'GET') { const r = await deps.camp(id).fetch(new Request('https://camp/data')); return new Response(r.body, { status: r.status, headers: JSONH }); }
+      if (m === 'PUT') {
+        const len = +req.headers.get('content-length') || 0; if (len > 32 * 1024 * 1024) return json({ error: 'too-big' }, 413);
+        const text = await req.text(); try { JSON.parse(text); } catch (e) { return json({ error: 'json' }, 400); }
+        const r = await deps.camp(id).fetch(new Request('https://camp/data', { method: 'PUT', body: text }));
+        const j = await r.json(); if (j.error) return json(j, 413);
+        await deps.acc.touchCampaign(id, j.size); return json({ ok: true, size: j.size, updated: deps.now ? deps.now() : Date.now() });
+      }
+    }
+  }
+  return json({ error: 'notfound' }, 404);
+}

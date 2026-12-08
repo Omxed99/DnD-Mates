@@ -1,8 +1,13 @@
-/* Worker: strona gry (pliki statyczne) + pokoje gry przez WebSocket (Durable Object na pokój).
-   MG loguje się przez Cloudflare Access (ścieżki /dm i /host/*); gracze wchodzą bez logowania. */
+/* Worker goblinvtt.com:
+   /            strona tytułowa (pliki statyczne z public/)
+   /campaigns   lista kampanii (po zalogowaniu)
+   /table       stół (VTT); MG musi być zalogowany, gracze wchodzą z linka bez konta
+   /api/*       konta, logowanie (e-mail + hasło, Discord, Google), kampanie
+   /ws/host/<pokój>  połączenie MG (wymaga sesji), /room/<pokój>  połączenie gracza */
 import { DurableObject } from 'cloudflare:workers';
 import { RoomCore } from './room.js';
-import { dmUser } from './auth.js';
+import { AccountsCore, CampaignCore } from './accounts.js';
+import { route, campaignFetch } from './router.js';
 
 export class Room extends DurableObject {
   constructor(ctx, env) {
@@ -13,16 +18,21 @@ export class Room extends DurableObject {
       tagsOf: (ws) => this.ctx.getTags(ws),
       plan: () => 'free',
     });
-    /* Pingi podtrzymujące połączenie (co 25 s od każdego klienta) obsługuje sam Cloudflare,
-       bez budzenia pokoju — uśpiony pokój nie nalicza czasu działania. */
+    /* Pingi podtrzymujące połączenie obsługuje sam Cloudflare, bez budzenia pokoju. */
     this.ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('{"t":"ping"}', '{"t":"pong"}'));
   }
   async fetch(req) {
     if (req.headers.get('Upgrade') !== 'websocket') return new Response('Expected WebSocket', { status: 426 });
     const url = new URL(req.url);
+    const host = req.headers.get('X-Dm-Host') === '1', uid = req.headers.get('X-Dm-User') || '';
+    if (host) {
+      /* pokój należy do MG, który otworzył go pierwszy — inny zalogowany użytkownik nie przejmie stołu */
+      const owner = await this.ctx.storage.get('owner');
+      if (owner && owner !== uid) return new Response('Room owned by another DM', { status: 403 });
+      if (!owner) await this.ctx.storage.put('owner', uid);
+    }
     const pair = new WebSocketPair();
-    /* rolę MG nadaje tylko Worker (po sprawdzeniu logowania) — parametr z adresu gracza się nie liczy */
-    this.core.open(pair[1], req.headers.get('X-Dm-Host') === '1' ? 'host' : 'peer', url.searchParams.get('pid'));
+    this.core.open(pair[1], host ? 'host' : 'peer', url.searchParams.get('pid'));
     return new Response(null, { status: 101, webSocket: pair[0] });
   }
   async webSocketMessage(ws, msg) { this.core.message(ws, msg); }
@@ -30,30 +40,41 @@ export class Room extends DurableObject {
   async webSocketError(ws) { this.core.close(ws); }
 }
 
-const ROOM_RE = /^\/(room|host)\/([\w-]{3,64})$/;
-const noStore = { 'cache-control': 'no-store' };
+/* Jedna instancja: użytkownicy, sesje, lista kampanii. Metody wywoływane przez RPC. */
+export class Accounts extends DurableObject {
+  constructor(ctx, env) { super(ctx, env); this.core = new AccountsCore(ctx.storage.sql); }
+  register(a) { return this.core.register(a); }
+  login(a) { return this.core.login(a); }
+  logout(t) { return this.core.logout(t); }
+  sessionUser(t) { return this.core.sessionUser(t); }
+  oauthLogin(a) { return this.core.oauthLogin(a); }
+  changePassword(u, a) { return this.core.changePassword(u, a); }
+  setProfile(u, a) { return this.core.setProfile(u, a); }
+  campaigns(o) { return this.core.campaigns(o); }
+  campaign(id) { return this.core.campaign(id); }
+  createCampaign(o, n) { return this.core.createCampaign(o, n); }
+  renameCampaign(o, id, n) { return this.core.renameCampaign(o, id, n); }
+  deleteCampaign(o, id) { return this.core.deleteCampaign(o, id); }
+  touchCampaign(id, s) { return this.core.touchCampaign(id, s); }
+  deleteUser(u) { return this.core.deleteUser(u); }
+}
+
+/* Dane jednej kampanii (stan gry bez treści paczek). */
+export class CampaignStore extends DurableObject {
+  constructor(ctx, env) { super(ctx, env); this.core = new CampaignCore(ctx.storage.sql); }
+  async fetch(req) { return campaignFetch(this.core, req); }
+}
+export function makeDeps(env) {
+  return {
+    acc: env.ACCOUNTS.get(env.ACCOUNTS.idFromName('global')),
+    camp: (id) => env.CAMPAIGNS.get(env.CAMPAIGNS.idFromName(id)),
+    room: (id) => env.ROOMS.get(env.ROOMS.idFromName(id)),
+    now: () => Date.now(),
+  };
+}
 
 export default {
   async fetch(req, env) {
-    const url = new URL(req.url);
-    const m = ROOM_RE.exec(url.pathname);
-    if (m) {
-      const host = m[1] === 'host';
-      const fwd = new Request(req);
-      fwd.headers.delete('X-Dm-Host');
-      if (host) {
-        if (!(await dmUser(req, env))) return new Response('Login required', { status: 401, headers: noStore });
-        fwd.headers.set('X-Dm-Host', '1');
-      }
-      return env.ROOMS.get(env.ROOMS.idFromName(m[2])).fetch(fwd);
-    }
-    if (url.pathname === '/health') return new Response('ok', { headers: { ...noStore, 'x-dm-auth': 'access' } });
-    if (url.pathname === '/dm/me') {
-      const u = await dmUser(req, env);
-      return new Response(JSON.stringify(u ? { ok: true, email: u.email } : { ok: false }), { status: u ? 200 : 401, headers: { ...noStore, 'content-type': 'application/json' } });
-    }
-    if (url.pathname === '/dm/') return Response.redirect(new URL('/dm' + url.search, url), 302);
-    if (url.pathname === '/dm') return env.ASSETS.fetch(new Request(new URL('/', url), req));
-    return env.ASSETS.fetch(req);
+    return route(req, env, makeDeps(env));
   },
 };
