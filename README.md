@@ -59,7 +59,7 @@ This work includes material from the System Reference Document 5.2.1 ("SRD 5.2.1
 
 Ikony żetonów (folder `icons/`): game-icons.net, autorzy Lorc, Delapouite i inni, licencja CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/).
 
-Ikony interfejsu: Lucide (https://lucide.dev), licencja ISC, © Lucide Contributors. Logo goblina i tekstury drewna (generowane skryptem `tools/drewno.py`) są częścią projektu.
+Ikony interfejsu: Lucide (https://lucide.dev), licencja ISC, © Lucide Contributors. Logo goblina (`icons/goblin/`) i tekstury drewna (generowane skryptem `tools/drewno.py`) są częścią projektu.
 
 Portrety potworów i postaci (folder `art/wesnoth/`): Battle for Wesnoth (https://www.wesnoth.org), autorzy z zespołu Wesnoth, licencja GNU GPL v2+ (nowsze prace także CC BY-SA 4.0). Obrazy zostały przycięte i zmniejszone; szczegóły w `art/wesnoth/LICENSE.txt`.
 
