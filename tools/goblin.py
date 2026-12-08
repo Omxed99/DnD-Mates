@@ -1,100 +1,72 @@
-"""Logo GoblinVTT: SVG z cieniowaniem → PNG (1024 i mniejsze)."""
+"""Logo GoblinVTT v3: oryginalny goblin w stylu kreskówkowym (kontury, cel-shading)."""
 import math
-def bez(p0,p1,p2,p3,t):
-    u=1-t;return (u**3*p0[0]+3*u*u*t*p1[0]+3*u*t*t*p2[0]+t**3*p3[0], u**3*p0[1]+3*u*u*t*p1[1]+3*u*t*t*p2[1]+t**3*p3[1])
+OUT='#22200f'
+def P(d,fill,sw=6,extra=''):return f'<path d="{d}" fill="{fill}" stroke="{OUT}" stroke-width="{sw}" stroke-linejoin="round" stroke-linecap="round" {extra}/>'
 def mirror(d):
     import re
-    nums=re.split(r'([MCLZ])',d);out=[]
-    for tok in nums:
-        if tok in 'MCLZ' or not tok.strip():out.append(tok);continue
+    out=[]
+    for tok in re.split(r'([MCLQZA])',d):
+        if tok in 'MCLQZA' or not tok.strip():out.append(tok);continue
         v=[float(x) for x in tok.replace(',',' ').split()]
         out.append(' '.join(f'{512-v[i]:.1f} {v[i+1]:.1f}' for i in range(0,len(v),2)))
     return ''.join(out)
-# ucho (lewe na obrazku): podstawa przy głowie, czubek na boki, lekko w górę
-EAR_TOP=((150,190),(98,168),(16,146),(-44,150))
-EAR_BOT=((-44,150),(-6,214),(72,300),(148,330))
-ear=f"M{EAR_TOP[0][0]} {EAR_TOP[0][1]} C{EAR_TOP[1][0]} {EAR_TOP[1][1]} {EAR_TOP[2][0]} {EAR_TOP[2][1]} {EAR_TOP[3][0]} {EAR_TOP[3][1]} C{EAR_BOT[1][0]} {EAR_BOT[1][1]} {EAR_BOT[2][0]} {EAR_BOT[2][1]} {EAR_BOT[3][0]} {EAR_BOT[3][1]} Z"
-ear_in="M148 208 C104 192 36 172 -14 170 C18 222 82 282 146 308 Z"
-earR,earR_in=mirror(ear),mirror(ear_in)
-# kolczyki na prawym uchu obrazka (lewe ucho goblina) — na dolnej krawędzi
-bot=[(512-x,y) for (x,y) in EAR_BOT]
+def bez(p,t):
+    u=1-t;return tuple(u**3*p[0][k]+3*u*u*t*p[1][k]+3*u*t*t*p[2][k]+t**3*p[3][k] for k in (0,1))
+# ucho: długie, prawie poziome, czubek lekko w górę, z wcięciem
+EAR="M160 200 C110 186 40 170 -40 176 C-18 196 -6 210 6 222 C-2 228 -4 236 2 242 C50 270 110 300 160 312 Z"
+EAR_IN="M156 214 C110 204 56 196 6 198 C40 232 100 272 156 290 Z"
+EAR_SH="M156 252 C120 246 70 232 24 214 C60 250 108 280 156 292 Z"
+HEAD="M256 86 C336 86 394 126 402 194 C408 244 398 286 378 322 C352 370 304 420 256 436 C208 420 160 370 134 322 C114 286 104 244 110 194 C118 126 176 86 256 86 Z"
+HEAD_SH="M396 150 C410 210 402 276 378 322 C352 370 304 420 256 436 C302 408 342 358 362 308 C382 258 388 204 374 150 Z"
+# kolczyki: lewe ucho goblina = prawa strona obrazka; dolna krawędź ucha (lustrzana)
+BOT=[(512-x,y) for x,y in ((2,242),(50,270),(110,300),(160,312))]
 rings=[]
-for t,r,w in ((0.38,24,8),(0.62,19,7)):
-    ex,ey=bez(*bot,t)
-    # normalna do krawędzi skierowana w dół-na zewnątrz
-    t2=t+0.01;ex2,ey2=bez(*bot,t2);tx,ty=ex2-ex,ey2-ey;l=math.hypot(tx,ty);nx,ny=ty/l,-tx/l
+for t,r,w in ((0.22,22,7),(0.45,18,6)):
+    ex,ey=bez(BOT,t);ex2,ey2=bez(BOT,t+0.01);tx,ty=ex2-ex,ey2-ey;l=math.hypot(tx,ty);nx,ny=ty/l,-tx/l
     if ny<0:nx,ny=-nx,-ny
-    hole=(ex-nx*13,ey-ny*13)          # dziurka 9 px nad krawędzią (w uchu)
-    c=(hole[0]+nx*r,hole[1]+ny*r)   # kółko wisi przez dziurkę
-    rings.append((hole,c,r,w))
-ring_back=''.join(f'<circle cx="{c[0]:.1f}" cy="{c[1]:.1f}" r="{r}" fill="none" stroke="#3d434c" stroke-width="{w+3}"/><circle cx="{c[0]:.1f}" cy="{c[1]:.1f}" r="{r}" fill="none" stroke="url(#silver)" stroke-width="{w}"/>' for hole,c,r,w in rings)
-EARPOLY=[bez(*[(512-x,y) for (x,y) in EAR_TOP],i/40) for i in range(41)]+[bez(*bot,i/40) for i in range(41)]
-def inside(pt,poly=None):
-    poly=poly or EARPOLY;x,y=pt;c=False;n=len(poly)
-    for i in range(n):
-        x1,y1=poly[i];x2,y2=poly[(i+1)%n]
-        if (y1>y)!=(y2>y) and x<(x2-x1)*(y-y1)/(y2-y1)+x1:c=not c
-    return c
-def front_arc(hole,c,r,w):
-    a0=math.atan2(hole[1]-c[1],hole[0]-c[0]);a1=a0
-    while a1<a0+math.pi and inside((c[0]+r*math.cos(a1+0.05),c[1]+r*math.sin(a1+0.05))):a1+=0.05
-    a1+=0.08
+    hole=(ex-nx*12,ey-ny*12);c=(hole[0]+nx*r,hole[1]+ny*r);rings.append((hole,c,r,w))
+def ring_full(c,r,w):return f'<circle cx="{c[0]:.1f}" cy="{c[1]:.1f}" r="{r}" fill="none" stroke="{OUT}" stroke-width="{w+4}"/><circle cx="{c[0]:.1f}" cy="{c[1]:.1f}" r="{r}" fill="none" stroke="#c7ccd3" stroke-width="{w}"/>'
+def ring_front(hole,c,r,w):
+    a0=math.atan2(hole[1]-c[1],hole[0]-c[0]);a1=a0+1.05
     x0,y0=c[0]+r*math.cos(a0),c[1]+r*math.sin(a0);x1,y1=c[0]+r*math.cos(a1),c[1]+r*math.sin(a1)
-    return f'<path d="M{x0:.1f} {y0:.1f} A{r} {r} 0 0 1 {x1:.1f} {y1:.1f}" fill="none" stroke="#3d434c" stroke-width="{w+3}" stroke-linecap="round"/><path d="M{x0:.1f} {y0:.1f} A{r} {r} 0 0 1 {x1:.1f} {y1:.1f}" fill="none" stroke="url(#silver)" stroke-width="{w}" stroke-linecap="round"/>'
-holes=''.join(f'<ellipse cx="{h[0]:.1f}" cy="{h[1]:.1f}" rx="{w*0.75:.1f}" ry="{w*0.55:.1f}" fill="#24401a"/>' for h,c,r,w in rings)
-fronts=''.join(front_arc(*x) for x in rings)
-shine=''.join(f'<path d="M{c[0]-r*0.75:.1f} {c[1]+r*0.35:.1f} A{r} {r} 0 0 0 {c[0]+r*0.2:.1f} {c[1]+r*0.97:.1f}" fill="none" stroke="#ffffff" stroke-opacity=".85" stroke-width="{max(1.5,w*0.3):.1f}" stroke-linecap="round"/>' for h,c,r,w in rings)
-head="M256 58 C344 58 398 124 400 204 C402 250 396 290 384 318 C360 384 302 452 256 482 C210 452 152 384 128 318 C116 290 110 250 112 204 C114 124 168 58 256 58 Z"
-svg=f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="-56 -40 624 624">
-<defs>
- <radialGradient id="skin" cx="45%" cy="30%" r="75%"><stop offset="0" stop-color="#9ccf5c"/><stop offset=".55" stop-color="#7db343"/><stop offset="1" stop-color="#5c8f2e"/></radialGradient>
- <linearGradient id="earG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4f8a2a"/><stop offset="1" stop-color="#2f5d1b"/></linearGradient>
- <linearGradient id="earIn" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5d9a34"/><stop offset="1" stop-color="#7fb04a"/></linearGradient>
- <linearGradient id="silver" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4f6f8"/><stop offset=".45" stop-color="#b9c0c8"/><stop offset="1" stop-color="#7d8590"/></linearGradient>
- <radialGradient id="eye" cx="45%" cy="40%" r="70%"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#d9ddd2"/></radialGradient>
- <linearGradient id="tooth" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbf7ea"/><stop offset="1" stop-color="#d9cfb8"/></linearGradient>
- <filter id="soft" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="3"/></filter>
- <clipPath id="headClip"><path d="{head}"/></clipPath>
- <clipPath id="mouthClip"><path d="M150 330 C204 370 308 370 362 330 C342 392 300 424 256 426 C212 424 170 392 150 330 Z"/></clipPath>
-</defs>
-<ellipse cx="256" cy="494" rx="120" ry="10" fill="#000" opacity=".18" filter="url(#soft)"/>
-{ring_back}
-<path d="{ear}" fill="url(#earG)" stroke="#24401a" stroke-width="5" stroke-linejoin="round"/>
-<path d="{ear_in}" fill="url(#earIn)" opacity=".9"/>
-<path d="{earR}" fill="url(#earG)" stroke="#24401a" stroke-width="5" stroke-linejoin="round"/>
-<path d="{earR_in}" fill="url(#earIn)" opacity=".9"/>
-{holes}{fronts}{shine}
-<path d="{head}" fill="url(#skin)" stroke="#24401a" stroke-width="5"/>
-<g clip-path="url(#headClip)">
- <path d="M112 300 C150 400 210 470 256 482 C302 470 362 400 400 300 L400 520 L112 520 Z" fill="#4f8228" opacity=".35"/>
- <ellipse cx="200" cy="120" rx="70" ry="40" fill="#fff" opacity=".12"/>
-</g>
-<circle cx="222" cy="106" r="14" fill="#6a9e35"/><circle cx="218" cy="102" r="5" fill="#a8d670" opacity=".6"/>
-<circle cx="302" cy="120" r="9" fill="#6a9e35"/><circle cx="262" cy="160" r="8" fill="#6a9e35"/>
-<ellipse cx="198" cy="250" rx="50" ry="40" fill="#5f9530" opacity=".85"/>
-<ellipse cx="314" cy="250" rx="50" ry="40" fill="#5f9530" opacity=".85"/>
-<path d="M162 242 C176 224 208 220 234 240 C226 262 198 270 178 262 C168 258 162 250 162 242 Z" fill="url(#eye)" stroke="#2c4a1c" stroke-width="2"/>
-<path d="M350 242 C336 224 304 220 278 240 C286 262 314 270 334 262 C344 258 350 250 350 242 Z" fill="url(#eye)" stroke="#2c4a1c" stroke-width="2"/>
-<ellipse cx="206" cy="246" rx="11" ry="15" fill="#d9a425"/><ellipse cx="306" cy="246" rx="11" ry="15" fill="#d9a425"/>
-<path d="M206 232 C211 240 211 252 206 262 C201 252 201 240 206 232 Z" fill="#141a1f"/>
-<path d="M306 232 C311 240 311 252 306 262 C301 252 301 240 306 232 Z" fill="#141a1f"/>
-<circle cx="211" cy="240" r="3" fill="#fff"/><circle cx="311" cy="240" r="3" fill="#fff"/>
-<path d="M118 216 C150 186 188 178 216 196 C238 210 258 210 260 228 C260 242 246 244 236 240 C214 230 192 222 168 228 C150 234 136 238 124 234 C114 230 112 222 118 216 Z" fill="#4c8226" stroke="#2c4a1c" stroke-width="2.5"/>
-<path d="M394 216 C362 186 324 178 296 196 C274 210 254 210 252 228 C252 242 266 244 276 240 C298 230 320 222 344 228 C362 234 376 238 388 234 C398 230 400 222 394 216 Z" fill="#4c8226" stroke="#2c4a1c" stroke-width="2.5"/>
-<path d="M138 320 C196 372 316 372 374 320 C358 406 308 448 256 454 C204 448 154 406 138 320 Z" fill="#3f6e1f" stroke="#24401a" stroke-width="3"/>
-<path d="M150 330 C204 370 308 370 362 330 C342 392 300 424 256 426 C212 424 170 392 150 330 Z" fill="#5a2320"/>
-<g clip-path="url(#mouthClip)" stroke="#8d8068" stroke-width="2">
- <path d="M150 330 L176 344 L172 390 L160 372 Z" fill="url(#tooth)"/>
- <path d="M180 346 L212 356 L210 404 L184 392 Z" fill="url(#tooth)"/>
- <path d="M216 357 L248 362 L248 414 L216 408 Z" fill="url(#tooth)"/>
- <path d="M264 362 L296 357 L296 408 L264 414 Z" fill="url(#tooth)"/>
- <path d="M300 356 L332 346 L328 392 L302 404 Z" fill="url(#tooth)"/>
- <path d="M336 344 L362 330 L352 372 L340 390 Z" fill="url(#tooth)"/>
-</g>
-<path d="M238 268 C238 252 274 252 274 268 C276 302 284 330 290 356 C292 378 276 396 256 396 C236 396 220 378 222 356 C228 330 236 302 238 268 Z" fill="#74aa3d" stroke="#2c4a1c" stroke-width="2.5"/>
-<path d="M248 272 C248 300 244 330 240 350" stroke="#a8d670" stroke-width="5" stroke-linecap="round" opacity=".5" fill="none"/>
-<path d="M222 332 C206 328 196 344 200 358 C204 370 214 378 226 376 Z" fill="#4c8226" stroke="#2c4a1c" stroke-width="2"/>
-<path d="M290 332 C306 328 316 344 312 358 C308 370 298 378 286 376 Z" fill="#4c8226" stroke="#2c4a1c" stroke-width="2"/>
+    d=f'M{x0:.1f} {y0:.1f} A{r} {r} 0 0 1 {x1:.1f} {y1:.1f}'
+    return f'<path d="{d}" fill="none" stroke="{OUT}" stroke-width="{w+4}" stroke-linecap="round"/><path d="{d}" fill="none" stroke="#e9ecef" stroke-width="{w}" stroke-linecap="round"/>'
+def ring_shine(c,r,w):return f'<path d="M{c[0]-r*.7:.1f} {c[1]+r*.45:.1f} A{r} {r} 0 0 0 {c[0]+r*.3:.1f} {c[1]+r*.95:.1f}" fill="none" stroke="#fff" stroke-width="{max(1.6,w*.3):.1f}" stroke-linecap="round" opacity=".9"/>'
+SKIN='#93a352';SKIN_SH='#727f3a';EAR_INC='#b98f7a';EAR_INS='#9a7262'
+EYE_L="M160 240 C178 204 230 196 252 230 C244 260 208 270 182 264 C170 258 162 250 160 240 Z"
+EYE_R=mirror(EYE_L)
+LID_L="M156 238 C176 200 232 192 256 228"
+LID_R=mirror(LID_L)
+MOUTH="M170 318 C210 336 302 336 342 318 C336 360 300 388 256 390 C212 388 176 360 170 318 Z"
+TOP_TEETH="M176 322 L186 346 L198 326 L210 352 L222 330 L234 356 L246 332 L256 358 L266 332 L278 356 L290 330 L302 352 L314 326 L326 346 L336 322"
+BOT_TEETH="M194 374 L206 354 L218 378 L230 356 L244 382 L256 358 L268 382 L282 356 L294 378 L306 354 L318 374"
+svg=f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="-56 -24 624 560">
+<defs><clipPath id="hc"><path d="{HEAD}"/></clipPath><clipPath id="mc"><path d="{MOUTH}"/></clipPath>
+<clipPath id="eL"><path d="{EYE_L}"/></clipPath><clipPath id="eR"><path d="{EYE_R}"/></clipPath>
+<radialGradient id="iris" cx="50%" cy="45%" r="55%"><stop offset="0" stop-color="#ffe27a"/><stop offset=".6" stop-color="#e3a92c"/><stop offset="1" stop-color="#9c6312"/></radialGradient></defs>
+{''.join(ring_full(c,r,w) for h,c,r,w in rings)}
+{P(EAR,SKIN)}{P(EAR_IN,EAR_INC,0)}{P(EAR_SH,EAR_INS,0)}
+{P(mirror(EAR),SKIN)}{P(mirror(EAR_IN),EAR_INC,0)}{P(mirror(EAR_SH),EAR_INS,0)}
+{''.join(f'<ellipse cx="{h[0]:.1f}" cy="{h[1]:.1f}" rx="{w*.8:.1f}" ry="{w*.6:.1f}" fill="#3a2a20"/>' for h,c,r,w in rings)}
+{''.join(ring_front(*x) for x in rings)}{''.join(ring_shine(c,r,w) for h,c,r,w in rings)}
+{P(HEAD,SKIN)}
+<g clip-path="url(#hc)"><path d="{HEAD_SH}" fill="{SKIN_SH}"/><path d="M114 300 C160 360 210 400 256 410 C302 400 352 360 398 300 L398 460 L114 460 Z" fill="{SKIN_SH}" opacity=".45"/>
+<ellipse cx="214" cy="128" rx="54" ry="22" fill="#fff" opacity=".13" transform="rotate(-14 214 128)"/></g>
+<path d="{HEAD}" fill="none" stroke="{OUT}" stroke-width="6"/>
+<g fill="{SKIN_SH}"><circle cx="300" cy="124" r="7"/><circle cx="318" cy="140" r="4"/><circle cx="190" cy="290" r="3.5"/><circle cx="202" cy="298" r="3"/><circle cx="322" cy="290" r="3.5"/><circle cx="310" cy="298" r="3"/></g>
+{P(EYE_L,'#f7f2df',4)}{P(EYE_R,'#f7f2df',4)}
+<g clip-path="url(#eL)"><circle cx="212" cy="236" r="25" fill="url(#iris)" stroke="#5a3a0a" stroke-width="2.5"/><ellipse cx="212" cy="237" rx="6" ry="13" fill="#1a120a"/><circle cx="221" cy="226" r="6" fill="#fff"/><path d="M160 214 C190 206 230 206 252 222 L252 238 C230 226 190 226 160 236 Z" fill="#000" opacity=".18"/></g>
+<g clip-path="url(#eR)"><circle cx="300" cy="236" r="25" fill="url(#iris)" stroke="#5a3a0a" stroke-width="2.5"/><ellipse cx="300" cy="237" rx="6" ry="13" fill="#1a120a"/><circle cx="309" cy="226" r="6" fill="#fff"/><path d="M352 214 C322 206 282 206 260 222 L260 238 C282 226 322 226 352 236 Z" fill="#000" opacity=".18"/></g>
+<path d="{LID_L}" fill="none" stroke="{OUT}" stroke-width="8" stroke-linecap="round"/><path d="{LID_R}" fill="none" stroke="{OUT}" stroke-width="8" stroke-linecap="round"/>
+<path d="M156 200 C182 182 218 180 242 192" fill="none" stroke="{OUT}" stroke-width="7" stroke-linecap="round"/>
+<path d="M356 200 C330 182 294 180 270 192" fill="none" stroke="{OUT}" stroke-width="7" stroke-linecap="round"/>
+<path d="M248 262 C246 280 240 290 234 296 C244 304 268 304 278 296 C272 290 266 280 264 262" fill="{SKIN_SH}" stroke="{OUT}" stroke-width="4" stroke-linejoin="round"/>
+<ellipse cx="246" cy="294" rx="4" ry="3" fill="{OUT}"/><ellipse cx="266" cy="294" rx="4" ry="3" fill="{OUT}"/>
+{P(MOUTH,'#5a1f1c',6)}
+<g clip-path="url(#mc)"><path d="M170 318 C210 336 302 336 342 318 L342 300 L170 300 Z" fill="#c7707a"/>
+<path d="{TOP_TEETH} L334 300 L178 300 Z" fill="#fbf6e6" stroke="{OUT}" stroke-width="2.5" stroke-linejoin="round"/>
+<path d="M170 380 L190 380 {BOT_TEETH} L330 380 L340 400 L170 400 Z" fill="#fbf6e6" stroke="{OUT}" stroke-width="2.5" stroke-linejoin="round"/></g>
+<path d="{MOUTH}" fill="none" stroke="{OUT}" stroke-width="6" stroke-linejoin="round"/>
+<path d="M162 316 C166 312 170 312 172 318" fill="none" stroke="{OUT}" stroke-width="4" stroke-linecap="round"/><path d="M350 316 C346 312 342 312 340 318" fill="none" stroke="{OUT}" stroke-width="4" stroke-linecap="round"/>
 </svg>'''
-open('/tmp/goblin/goblin.svg','w').write(svg)
-print('ok',len(svg))
+open('/tmp/goblin/goblin.svg','w').write(svg);print('ok')
