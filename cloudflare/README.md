@@ -17,7 +17,7 @@ Gra sama wykrywa serwer pokoi (zapytanie `/health` na tej samej domenie). Na Git
    npm run deploy
    ```
    `npm run deploy` kopiuje `../index.html` i `../srd-5.2-pack.json` do `public/` i wysyła Workera.
-3. Wrangler poda adres `https://vtt.<twoje-konto>.workers.dev`. Własną domenę podpinasz w panelu: **Workers & Pages → vtt → Settings → Domains & Routes**.
+3. Wrangler poda adres `https://goblinvtt.<twoje-konto>.workers.dev`. Własną domenę podpinasz w panelu: **Workers & Pages → goblinvtt → Settings → Domains & Routes**.
 
 ## Automatyczne wdrożenia z GitHuba
 
