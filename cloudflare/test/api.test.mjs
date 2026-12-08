@@ -40,6 +40,10 @@ r = await call('PATCH', '/api/me', { name: '  Jan MG  ', lang: 'en' }); assert.e
 r = await call('GET', '/api/me'); assert.equal(r.j.user.name, 'Jan MG', 'PATCH /api/me zapisuje nazwę');
 assert.equal((await call('PATCH', '/api/me', { name: 'X' }, 'nobody')).s, 401);
 await call('PATCH', '/api/me', { name: 'Jan' });
+r = await call('PATCH', '/api/me', { prefs: { _t: 5, gvLook: '{"theme":"light"}', lang: 'pl', 'bad key!': 'x', big: 'y'.repeat(3000), arr: [1] } }); assert.equal(r.s, 200);
+r = await call('GET', '/api/me'); assert.deepEqual(r.j.user.prefs, { _t: 5, gvLook: '{"theme":"light"}', lang: 'pl' }, 'ustawienia zapisane i oczyszczone');
+r = await call('PATCH', '/api/me', { prefs: 'nie-obiekt' }); r = await call('GET', '/api/me'); assert.equal(r.j.user.prefs._t, 5, 'zły format nie kasuje ustawień');
+r = await call('PATCH', '/api/me', { prefs: Object.fromEntries(Array.from({ length: 10 }, (_, i) => ['k' + i, 'z'.repeat(1900)])) }); r = await call('GET', '/api/me'); assert.equal(r.j.user.prefs._t, 5, 'za duże ustawienia odrzucone');
 // wylogowanie i logowanie
 await call('POST', '/api/logout'); assert.equal((await call('GET', '/api/me')).s, 401, 'po wylogowaniu');
 assert.equal((await call('POST', '/api/login', { email: 'jan@example.com', key: 'f'.repeat(64) })).s, 401, 'zle haslo');

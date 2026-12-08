@@ -14,6 +14,18 @@ const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,24}$/;
 export const cleanEmail = (e) => String(e || '').trim().toLowerCase();
 export const cleanName = (n) => String(n || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 40);
 
+/* ustawienia: płaski obiekt tekstów, do 24 kluczy, razem do 8 kB */
+export function cleanPrefs(p) {
+  if (!p || typeof p !== 'object' || Array.isArray(p)) return null;
+  const o = {}; let n = 0;
+  for (const [k, v] of Object.entries(p)) {
+    if (!/^[\w-]{1,24}$/.test(k) || ++n > 24) continue;
+    if (typeof v === 'string' && v.length <= 2000) o[k] = v; else if (typeof v === 'number' && Number.isFinite(v)) o[k] = v;
+  }
+  return JSON.stringify(o).length <= 8192 ? o : null;
+}
+const parsePrefs = (s) => { try { return s ? JSON.parse(s) : null; } catch (e) { return null; } };
+
 export class AccountsCore {
   constructor(sql, now = () => Date.now()) {
     this.sql = sql; this.now = now;
@@ -23,10 +35,12 @@ export class AccountsCore {
     sql.exec(`CREATE TABLE IF NOT EXISTS campaigns(id TEXT PRIMARY KEY, owner TEXT, name TEXT, created INTEGER, updated INTEGER, size INTEGER)`);
     sql.exec(`CREATE INDEX IF NOT EXISTS camp_owner ON campaigns(owner)`);
     sql.exec(`CREATE TABLE IF NOT EXISTS fails(k TEXT PRIMARY KEY, n INTEGER, since INTEGER)`);
+    /* v2: ustawienia gracza przy koncie (motyw, głośność, ikony…) */
+    try { sql.exec(`ALTER TABLE users ADD COLUMN prefs TEXT`); } catch (e) { /* kolumna już jest */ }
   }
   row(q, ...p) { const a = this.sql.exec(q, ...p).toArray(); return a[0] || null; }
   rows(q, ...p) { return this.sql.exec(q, ...p).toArray(); }
-  pub(u) { return u ? { id: u.id, email: u.email, name: u.name, lang: u.lang || null } : null; }
+  pub(u) { return u ? { id: u.id, email: u.email, name: u.name, lang: u.lang || null, prefs: parsePrefs(u.prefs) } : null; }
 
   /* --- limit prób logowania --- */
   locked(k) { const r = this.row(`SELECT n, since FROM fails WHERE k=?`, k); return !!(r && r.n >= FAIL_MAX && this.now() - r.since < FAIL_WIN); }
@@ -70,7 +84,8 @@ export class AccountsCore {
     const salt = rnd(16); this.sql.exec(`UPDATE users SET pw=?, salt=? WHERE id=?`, await sha256(salt + newKey), salt, userId);
     return { ok: true };
   }
-  setProfile(userId, { name, lang }) {
+  setProfile(userId, { name, lang, prefs }) {
+    if (prefs !== undefined) { const p = cleanPrefs(prefs); if (p) this.sql.exec(`UPDATE users SET prefs=? WHERE id=?`, JSON.stringify(p), userId); }
     if (name != null) { const n = cleanName(name); if (n) this.sql.exec(`UPDATE users SET name=? WHERE id=?`, n, userId); }
     if (lang === 'pl' || lang === 'en') this.sql.exec(`UPDATE users SET lang=? WHERE id=?`, lang, userId);
     return { user: this.pub(this.row(`SELECT * FROM users WHERE id=?`, userId)) };
