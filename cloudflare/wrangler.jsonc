@@ -9,11 +9,16 @@
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",
-    "run_worker_first": ["/room/*", "/health"]
+    "run_worker_first": ["/room/*", "/host/*", "/health", "/dm", "/dm/*"]
   },
   "durable_objects": {
     "bindings": [{ "name": "ROOMS", "class_name": "Room" }]
   },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }],
+  "vars": {
+    // logowanie MG przez Cloudflare Access (nazwa zespołu i AUD aplikacji — wartości publiczne, nie sekrety)
+    "ACCESS_TEAM_DOMAIN": "green-moon-c334.cloudflareaccess.com",
+    "ACCESS_AUD": "76883f43618c49e12cdebdad37958157655e229b56455124185b57a565e673d2"
+  },
   "observability": { "enabled": true }
 }
