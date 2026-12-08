@@ -1,12 +1,65 @@
 [
-  {
-    "date": "2026-12-08",
-    "pl": { "title": "GoblinVTT ma swój dom", "text": "Strona goblinvtt.com wystartowała. Możesz założyć konto, zapisywać kampanie w chmurze i otwierać stół jednym kliknięciem.", "points": ["Konta: e-mail i hasło (Discord i Google wkrótce)", "Kampanie zapisane w chmurze — bez przechowywania treści z Twoich paczek", "Stół pod goblinvtt.com/table z kodem pokoju dla graczy", "Dane SRD 5.2 wczytują się same przy pierwszym uruchomieniu"] },
-    "en": { "title": "GoblinVTT has a home", "text": "goblinvtt.com is live. Create an account, save campaigns in the cloud and open a table with one click.", "points": ["Accounts: e-mail and password (Discord and Google coming soon)", "Cloud-saved campaigns — without storing the content of your packs", "The table at goblinvtt.com/table with a room code for players", "SRD 5.2 data loads automatically on first start"] }
+ {
+  "date": "2026-12-09",
+  "pl": {
+   "title": "Płynny ruch i nowe światło",
+   "points": [
+    "Ruch strzałkami: kratka po kratce, dwie strzałki naraz = skos, przytrzymanie = marsz",
+    "Światła rzucają cienie od ścian, mają kolor i migoczą (pochodnie, ogniska, świece)",
+    "Światło niesione przez postać idzie razem z nią, a mgła wojny odświeża się płynnie",
+    "Ustawienia (motyw, głośność, ikony) zapisują się przy koncie"
+   ]
   },
-  {
-    "date": "2026-12-08",
-    "pl": { "title": "Lepsze efekty i więcej zasad", "points": ["Promienie i pociski lecą osobno, z wybuchami i liczbami obrażeń", "Chromatic Orb przeskakuje na kolejne cele", "Cechy klas: Divine Strike, Cunning Strike, Relentless Rage i wiele innych"] },
-    "en": { "title": "Better effects and more rules", "points": ["Beams and projectiles fly one by one, with explosions and damage numbers", "Chromatic Orb leaps to new targets", "Class features: Divine Strike, Cunning Strike, Relentless Rage and many more"] }
+  "en": {
+   "title": "Smooth movement and new lighting",
+   "points": [
+    "Arrow-key movement: square by square, two arrows = diagonal, hold to walk",
+    "Lights cast shadows from walls, have colour and flicker (torches, campfires, candles)",
+    "Carried light moves with the character and the fog of war updates smoothly",
+    "Settings (theme, volume, icons) are saved to your account"
+   ]
   }
+ },
+ {
+  "date": "2026-12-08",
+  "pl": {
+   "title": "GoblinVTT ma swój dom",
+   "text": "Strona goblinvtt.com wystartowała. Możesz założyć konto, zapisywać kampanie w chmurze i otwierać stół jednym kliknięciem.",
+   "points": [
+    "Konta: e-mail i hasło (Discord i Google wkrótce)",
+    "Kampanie zapisane w chmurze — bez przechowywania treści z Twoich paczek",
+    "Stół pod goblinvtt.com/table z kodem pokoju dla graczy",
+    "Dane SRD 5.2 wczytują się same przy pierwszym uruchomieniu"
+   ]
+  },
+  "en": {
+   "title": "GoblinVTT has a home",
+   "text": "goblinvtt.com is live. Create an account, save campaigns in the cloud and open a table with one click.",
+   "points": [
+    "Accounts: e-mail and password (Discord and Google coming soon)",
+    "Cloud-saved campaigns — without storing the content of your packs",
+    "The table at goblinvtt.com/table with a room code for players",
+    "SRD 5.2 data loads automatically on first start"
+   ]
+  }
+ },
+ {
+  "date": "2026-12-08",
+  "pl": {
+   "title": "Lepsze efekty i więcej zasad",
+   "points": [
+    "Promienie i pociski lecą osobno, z wybuchami i liczbami obrażeń",
+    "Chromatic Orb przeskakuje na kolejne cele",
+    "Cechy klas: Divine Strike, Cunning Strike, Relentless Rage i wiele innych"
+   ]
+  },
+  "en": {
+   "title": "Better effects and more rules",
+   "points": [
+    "Beams and projectiles fly one by one, with explosions and damage numbers",
+    "Chromatic Orb leaps to new targets",
+    "Class features: Divine Strike, Cunning Strike, Relentless Rage and many more"
+   ]
+  }
+ }
 ]
