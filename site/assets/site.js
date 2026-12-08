@@ -1,0 +1,138 @@
+/* GoblinVTT — wspólny kod strony: język, konto, okno logowania */
+import { pbkdfKey } from './kdf.js';
+
+const T = {
+  pl: {
+    news: 'Aktualności', streams: 'Streamy', play: 'Zagraj', login: 'Zaloguj się', register: 'Załóż konto', logout: 'Wyloguj', campaigns: 'Moje kampanie',
+    heroTitle: 'Wirtualny stół, który <span>liczy za Ciebie</span>', heroLead: 'GoblinVTT to animowany stół do D&D 5e (zasady 2024). Ataki, czary, obrażenia i efekty liczą się same, a Ty możesz skupić się na opowieści.',
+    openTable: 'Otwórz stół', joinCode: 'Kod pokoju od MG', join: 'Dołącz', joinHint: 'Gracze dołączają bez konta — wystarczy kod albo link od Mistrza Gry.',
+    f1: 'Animowana walka', f1d: 'Pociski, promienie, wybuchy i liczby obrażeń prosto na mapie.', f2: 'Zasady w tle', f2d: 'Trafienia, rzuty obronne, czary na wyższych poziomach i cechy klas liczą się same.',
+    f3: 'Karty postaci', f3d: 'Import z D&D Beyond, rzuty z karty, zasoby i odpoczynki.', f4: 'Twoje paczki', f4d: 'SRD 5.2 w zestawie. Własne paczki wczytujesz z komputera — nie trzymamy ich na serwerze.',
+    newsEmpty: 'Na razie cisza — pierwsze wpisy już wkrótce.', streamsLead: 'Wkrótce pokażemy tu streamy sesji prowadzonych w GoblinVTT.', streamSoon: 'Miejsce na stream', streamYou: 'Streamujesz sesje? Daj znać!',
+    footer: 'GoblinVTT to niezależny projekt kompatybilny z 5E, niezwiązany z Wizards of the Coast. Zawiera materiał z System Reference Document 5.2.1 („SRD 5.2.1”) Wizards of the Coast LLC, dostępny na licencji CC BY 4.0.',
+    privacy: 'Prywatność', licenses: 'Licencje',
+    tabLogin: 'Logowanie', tabReg: 'Nowe konto', email: 'E-mail', password: 'Hasło', name: 'Nazwa (widoczna dla graczy)', pass2: 'Powtórz hasło', or: 'albo',
+    withDiscord: 'Zaloguj przez Discord', withGoogle: 'Zaloguj przez Google', submitLogin: 'Zaloguj się', submitReg: 'Załóż konto', working: 'Zabezpieczam hasło…',
+    eBad: 'Nieprawidłowy e-mail albo hasło.', eLocked: 'Za dużo prób. Spróbuj ponownie za 15 minut.', eExists: 'Konto z tym e-mailem już istnieje — zaloguj się.', eEmail: 'Sprawdź adres e-mail.',
+    ePass: 'Hasło musi mieć co najmniej 8 znaków.', ePass2: 'Hasła się różnią.', eOauthOnly: 'To konto loguje się przez Discord albo Google.', eNet: 'Brak połączenia z serwerem.', eOauth: 'Logowanie przez zewnętrzny serwis nie powiodło się.',
+    passNote: 'Hasło zabezpieczamy już w Twojej przeglądarce — serwer nigdy go nie widzi. Zapomniane hasło na razie zmienisz tylko przez kontakt z nami.',
+    myCamps: 'Moje kampanie', campsLead: 'Kampania zapisuje się w chmurze: mapy, żetony, punkty życia, inicjatywa, notatki i postacie. Potwory i czary z paczek zapisujemy tylko jako odnośniki — ich treść wczytuje się z paczek na Twoim komputerze.',
+    newCamp: 'Nazwa nowej kampanii', create: 'Utwórz', quick: 'Szybka gra bez kampanii', open: 'Otwórz stół', rename: 'Zmień nazwę', del: 'Usuń', noCamps: 'Nie masz jeszcze kampanii. Utwórz pierwszą powyżej.',
+    updated: 'Zapisano', never: 'jeszcze pusta', size: 'rozmiar', renameQ: 'Nowa nazwa kampanii:', delQ: 'Usunąć kampanię „{0}” razem z zapisem w chmurze? Tego nie da się cofnąć.',
+    account: 'Konto', saveName: 'Zapisz nazwę', changePass: 'Zmień hasło', oldPass: 'Obecne hasło', newPass: 'Nowe hasło', saved: 'Zapisano.', delAcct: 'Usuń konto', delAcctQ: 'Usunąć konto i wszystkie kampanie? Tego nie da się cofnąć.',
+    needLogin: 'Zaloguj się, aby zobaczyć swoje kampanie.', limit: 'Osiągnięto limit 50 kampanii.',
+  },
+  en: {
+    news: 'News', streams: 'Streams', play: 'Play', login: 'Sign in', register: 'Create account', logout: 'Sign out', campaigns: 'My campaigns',
+    heroTitle: 'A virtual tabletop that <span>does the math</span>', heroLead: 'GoblinVTT is an animated tabletop for D&D 5e (2024 rules). Attacks, spells, damage and effects resolve themselves, so you can focus on the story.',
+    openTable: 'Open a table', joinCode: 'Room code from your DM', join: 'Join', joinHint: 'Players join without an account — all they need is the code or link from the DM.',
+    f1: 'Animated combat', f1d: 'Projectiles, beams, explosions and damage numbers right on the map.', f2: 'Rules in the background', f2d: 'Hits, saves, upcasting and class features are calculated for you.',
+    f3: 'Character sheets', f3d: 'D&D Beyond import, rolls from the sheet, resources and rests.', f4: 'Your packs', f4d: 'SRD 5.2 included. Load your own packs from your computer — we do not store them.',
+    newsEmpty: 'Nothing here yet — first posts coming soon.', streamsLead: 'Soon you will find streams of sessions run in GoblinVTT here.', streamSoon: 'Stream slot', streamYou: 'Do you stream your sessions? Let us know!',
+    footer: 'GoblinVTT is an independent 5E-compatible project, not affiliated with Wizards of the Coast. This work includes material from the System Reference Document 5.2.1 ("SRD 5.2.1") by Wizards of the Coast LLC, licensed under CC BY 4.0.',
+    privacy: 'Privacy', licenses: 'Licenses',
+    tabLogin: 'Sign in', tabReg: 'New account', email: 'E-mail', password: 'Password', name: 'Name (shown to players)', pass2: 'Repeat password', or: 'or',
+    withDiscord: 'Sign in with Discord', withGoogle: 'Sign in with Google', submitLogin: 'Sign in', submitReg: 'Create account', working: 'Securing your password…',
+    eBad: 'Wrong e-mail or password.', eLocked: 'Too many attempts. Try again in 15 minutes.', eExists: 'An account with this e-mail already exists — sign in.', eEmail: 'Check the e-mail address.',
+    ePass: 'The password needs at least 8 characters.', ePass2: 'Passwords do not match.', eOauthOnly: 'This account signs in with Discord or Google.', eNet: 'Cannot reach the server.', eOauth: 'Signing in with the external service failed.',
+    passNote: 'Your password is secured in your browser — the server never sees it. For now, a forgotten password can only be reset by contacting us.',
+    myCamps: 'My campaigns', campsLead: 'Campaigns are saved in the cloud: maps, tokens, hit points, initiative, notes and characters. Monsters and spells from packs are saved only as references — their content loads from the packs on your computer.',
+    newCamp: 'New campaign name', create: 'Create', quick: 'Quick game without a campaign', open: 'Open table', rename: 'Rename', del: 'Delete', noCamps: 'You have no campaigns yet. Create your first one above.',
+    updated: 'Saved', never: 'still empty', size: 'size', renameQ: 'New campaign name:', delQ: 'Delete the campaign "{0}" with its cloud save? This cannot be undone.',
+    account: 'Account', saveName: 'Save name', changePass: 'Change password', oldPass: 'Current password', newPass: 'New password', saved: 'Saved.', delAcct: 'Delete account', delAcctQ: 'Delete your account and all campaigns? This cannot be undone.',
+    needLogin: 'Sign in to see your campaigns.', limit: 'You have reached the limit of 50 campaigns.',
+  },
+};
+export let lang = (() => { try { return localStorage.getItem('lang') || (navigator.language || 'pl').slice(0, 2); } catch (e) { return 'pl'; } })();
+if (!T[lang]) lang = 'en';
+export const t = (k, ...a) => String((T[lang] || T.pl)[k] ?? T.pl[k] ?? k).replace(/\{(\d)\}/g, (_, i) => a[i] ?? '');
+export const $ = (s, r = document) => r.querySelector(s);
+export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+export function setLang(l) { try { localStorage.setItem('lang', l); } catch (e) {} lang = l; applyI18n(); document.dispatchEvent(new CustomEvent('langchange')); if (ME) api('/api/me', { method: 'PATCH', body: { lang: l } }).catch(() => {}); }
+export function applyI18n(root = document) {
+  document.documentElement.lang = lang;
+  root.querySelectorAll('[data-t]').forEach((e) => { e.textContent = t(e.dataset.t); });
+  root.querySelectorAll('[data-th]').forEach((e) => { e.innerHTML = t(e.dataset.th); });
+  root.querySelectorAll('[data-tp]').forEach((e) => { e.placeholder = t(e.dataset.tp); });
+  document.querySelectorAll('.lang button').forEach((b) => b.classList.toggle('on', b.dataset.l === lang));
+}
+export async function api(path, { method = 'GET', body } = {}) {
+  const r = await fetch(path, { method, credentials: 'same-origin', headers: body !== undefined ? { 'content-type': 'application/json' } : {}, body: body === undefined ? undefined : typeof body === 'string' ? body : JSON.stringify(body) });
+  let j = null; try { j = await r.json(); } catch (e) {}
+  return { ok: r.ok, status: r.status, ...(j || {}) };
+}
+export let ME = null;
+export async function loadMe() { try { const r = await api('/api/me'); ME = r.ok ? r.user : null; } catch (e) { ME = null; } renderWho(); return ME; }
+export function toast(msg) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = msg; document.body.append(d); setTimeout(() => d.remove(), 2600); }
+
+/* --- nagłówek --- */
+export function renderWho() {
+  const w = $('#who'); if (!w) return;
+  if (ME) w.innerHTML = `<span class="name">${esc(ME.name)}</span><a class="btn" href="/campaigns">${esc(t('campaigns'))}</a><button id="bOut" class="ghost">${esc(t('logout'))}</button>`;
+  else w.innerHTML = `<button id="bIn">${esc(t('login'))}</button><button id="bReg" class="primary">${esc(t('register'))}</button>`;
+  w.querySelector('#bOut')?.addEventListener('click', async () => { await api('/api/logout', { method: 'POST' }); ME = null; location.href = '/'; });
+  w.querySelector('#bIn')?.addEventListener('click', () => openAuth('login'));
+  w.querySelector('#bReg')?.addEventListener('click', () => openAuth('register'));
+}
+export function initHeader() {
+  document.querySelectorAll('.lang button').forEach((b) => b.addEventListener('click', () => setLang(b.dataset.l)));
+  document.addEventListener('langchange', renderWho);
+  applyI18n();
+}
+
+/* --- okno logowania / rejestracji --- */
+let providersP = null;
+export async function openAuth(mode = 'login', next) {
+  let d = $('#authDlg');
+  if (!d) {
+    d = document.createElement('dialog'); d.id = 'authDlg';
+    d.innerHTML = `<div class="dlg" style="position:relative"><button class="x" aria-label="×" id="aX">×</button>
+      <h2>GoblinVTT</h2><div class="tabs"><button type="button" data-m="login" data-t="tabLogin"></button><button type="button" data-m="register" data-t="tabReg"></button></div>
+      <div class="oauth" id="aOauth"></div><div class="or" id="aOr" hidden><span data-t="or"></span></div>
+      <form class="stack" id="aForm" novalidate>
+        <label id="lName"><span data-t="name"></span><input name="name" autocomplete="nickname" maxlength="40"></label>
+        <label><span data-t="email"></span><input name="email" type="email" autocomplete="email" required></label>
+        <label><span data-t="password"></span><input name="password" type="password" autocomplete="current-password" required minlength="8"></label>
+        <label id="lPass2"><span data-t="pass2"></span><input name="password2" type="password" autocomplete="new-password"></label>
+        <div class="err" id="aErr"></div><button class="primary" id="aGo" type="submit"></button><div class="small" data-t="passNote"></div>
+      </form></div>`;
+    document.body.append(d); applyI18n(d);
+    d.querySelector('#aX').onclick = () => d.close();
+    d.querySelectorAll('.tabs button').forEach((b) => (b.onclick = () => setMode(b.dataset.m)));
+    d.querySelector('#aForm').onsubmit = (e) => { e.preventDefault(); submitAuth(); };
+    providersP = providersP || api('/api/auth/providers').then((r) => r.providers || []).catch(() => []);
+    providersP.then((ps) => {
+      const o = d.querySelector('#aOauth'); o.innerHTML = '';
+      const lab = { discord: ['withDiscord', '#5865F2'], google: ['withGoogle', '#ffffff'] };
+      ps.forEach((p) => { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = `<span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${lab[p][1]}"></span> ${esc(t(lab[p][0]))}`;
+        b.onclick = () => { location.href = `/api/oauth/${p}/start?next=${encodeURIComponent(d.dataset.next || '/campaigns')}`; }; o.append(b); });
+      d.querySelector('#aOr').hidden = !ps.length;
+    });
+  }
+  d.dataset.next = next || new URLSearchParams(location.search).get('next') || '/campaigns';
+  setMode(mode); d.querySelector('#aErr').textContent = '';
+  if (!d.open) d.showModal();
+  setTimeout(() => d.querySelector(mode === 'register' ? 'input[name=name]' : 'input[name=email]').focus(), 30);
+  function setMode(m) {
+    d.dataset.mode = m; d.querySelectorAll('.tabs button').forEach((b) => b.classList.toggle('on', b.dataset.m === m));
+    d.querySelector('#lName').hidden = d.querySelector('#lPass2').hidden = m !== 'register';
+    d.querySelector('input[name=password]').autocomplete = m === 'register' ? 'new-password' : 'current-password';
+    d.querySelector('#aGo').textContent = t(m === 'register' ? 'submitReg' : 'submitLogin');
+  }
+}
+async function submitAuth() {
+  const d = $('#authDlg'), f = d.querySelector('#aForm'), err = d.querySelector('#aErr'), go = d.querySelector('#aGo'), m = d.dataset.mode;
+  const email = f.email.value.trim(), pw = f.password.value;
+  err.textContent = '';
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return (err.textContent = t('eEmail'));
+  if (pw.length < 8) return (err.textContent = t('ePass'));
+  if (m === 'register' && pw !== f.password2.value) return (err.textContent = t('ePass2'));
+  go.disabled = true; const lbl = go.textContent; go.textContent = t('working');
+  try {
+    const key = await pbkdfKey(email, pw);
+    const r = await api(m === 'register' ? '/api/register' : '/api/login', { method: 'POST', body: { email, key, name: f.name.value.trim(), lang } });
+    if (!r.ok) { err.textContent = t({ exists: 'eExists', locked: 'eLocked', email: 'eEmail', 'oauth-only': 'eOauthOnly' }[r.error] || 'eBad'); return; }
+    ME = r.user; d.close(); location.href = d.dataset.next || '/campaigns';
+  } catch (e) { err.textContent = t('eNet'); } finally { go.disabled = false; go.textContent = lbl; }
+}
+export { pbkdfKey };

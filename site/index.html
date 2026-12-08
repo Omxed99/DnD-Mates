@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<script>/* stare linki zaproszeń (goblinvtt.com/#room=…) prowadzą dalej do stołu */if(/^#room=/.test(location.hash))location.replace('/table'+location.hash)</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GoblinVTT — animowany wirtualny stół do D&amp;D 5e</title>
+<meta name="description" content="GoblinVTT: animowany wirtualny stół do D&D 5e (zasady 2024). Ataki, czary i obrażenia liczą się same.">
+<link rel="icon" href="/favicon.ico">
+<link rel="apple-touch-icon" href="/icons/goblin/apple-touch-icon.png">
+<meta property="og:title" content="GoblinVTT"><meta property="og:description" content="Animowany wirtualny stół do D&D 5e."><meta property="og:image" content="/icons/goblin/icon-512.png">
+<link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="/"><img src="/assets/goblin-96.webp" alt=""><span>GoblinVTT</span></a>
+  <nav class="links"><a href="#news" data-t="news"></a><a href="#streams" data-t="streams"></a></nav>
+  <div class="spacer"></div>
+  <div class="lang" role="group" aria-label="Język / Language"><button data-l="pl">PL</button><button data-l="en">EN</button></div>
+  <div class="who" id="who"></div>
+</div></header>
+
+<main>
+  <section class="hero"><div class="wrap">
+    <div>
+      <h1 data-th="heroTitle"></h1>
+      <p class="lead" data-t="heroLead"></p>
+      <div class="cta"><a class="btn primary" id="bPlay" href="/campaigns" data-t="openTable"></a></div>
+      <form class="join" id="joinF"><input id="joinCode" data-tp="joinCode" autocomplete="off" maxlength="64" aria-label="Kod pokoju"><button data-t="join"></button></form>
+      <p class="small" data-t="joinHint"></p>
+    </div>
+    <div class="art"><img src="/assets/goblin.webp" alt="GoblinVTT" width="400" height="400"></div>
+  </div></section>
+
+  <div class="wrap"><div class="feats">
+    <div class="card"><div class="ic">💥</div><h3 data-t="f1"></h3><p data-t="f1d"></p></div>
+    <div class="card"><div class="ic">🎲</div><h3 data-t="f2"></h3><p data-t="f2d"></p></div>
+    <div class="card"><div class="ic">📜</div><h3 data-t="f3"></h3><p data-t="f3d"></p></div>
+    <div class="card"><div class="ic">📦</div><h3 data-t="f4"></h3><p data-t="f4d"></p></div>
+  </div></div>
+
+  <section class="block" id="news"><div class="wrap"><h2 data-t="news"></h2><div class="news" id="newsList"></div></div></section>
+
+  <section class="block" id="streams"><div class="wrap"><h2 data-t="streams"></h2><p class="small" data-t="streamsLead" style="margin:-8px 0 16px"></p>
+    <div class="streams"><div class="stream">🎥<b data-t="streamSoon"></b></div><div class="stream">🎥<b data-t="streamSoon"></b></div><div class="stream">🎙<b data-t="streamYou"></b></div></div>
+  </div></section>
+</main>
+
+<footer><div class="wrap"><p data-t="footer"></p><div><a href="/privacy" data-t="privacy"></a> · <a href="/licenses" data-t="licenses"></a></div></div></footer>
+
+<script type="module">
+import { initHeader, loadMe, openAuth, t, esc, lang, $, ME } from '/assets/site.js';
+initHeader();
+const me = await loadMe();
+/* Zagraj: zalogowany → kampanie, inaczej logowanie */
+$('#bPlay').addEventListener('click', (e) => { if (!me) { e.preventDefault(); openAuth('login', '/campaigns'); } });
+/* Dołącz kodem albo wklejonym linkiem */
+$('#joinF').addEventListener('submit', (e) => { e.preventDefault(); let v = $('#joinCode').value.trim(); const m = /#room=([\w-]+)/.exec(v); if (m) v = m[1];
+  v = v.replace(/[^\w-]/g, ''); if (v.length >= 3) location.href = '/table#room=' + (/^[a-z0-9]{4}-?[a-z0-9]{4}$/i.test(v) ? v.toUpperCase() : v); });
+/* ?login=1 po przekierowaniu */
+const q = new URLSearchParams(location.search);
+if (q.get('login') && !me) { openAuth(q.get('register') ? 'register' : 'login', q.get('next') || '/campaigns'); if (q.get('err')) setTimeout(() => { const e = $('#aErr'); if (e) e.textContent = t('eOauth'); }, 50); }
+/* aktualności */
+async function news() {
+  let items = []; try { items = await (await fetch('/news.json', { cache: 'no-cache' })).json(); } catch (e) {}
+  const L = $('#newsList'); if (!items.length) { L.innerHTML = `<p class="small">${esc(t('newsEmpty'))}</p>`; return; }
+  L.innerHTML = items.slice(0, 8).map((n) => { const x = n[lang] || n.pl || n.en || {};
+    return `<article><time datetime="${esc(n.date)}">${esc(new Date(n.date + 'T12:00:00').toLocaleDateString(lang === 'pl' ? 'pl-PL' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' }))}</time>
+      <h3>${esc(x.title)}</h3>${x.text ? `<p>${esc(x.text)}</p>` : ''}${(x.points || []).length ? `<ul>${x.points.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>` : ''}</article>`; }).join('');
+}
+news(); document.addEventListener('langchange', news);
+</script>
+</body>
+</html>

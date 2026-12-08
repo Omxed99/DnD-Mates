@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Moje kampanie — GoblinVTT</title>
+<link rel="icon" href="/favicon.ico">
+<link rel="stylesheet" href="/assets/site.css">
+<meta name="robots" content="noindex">
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="/"><img src="/assets/goblin-96.webp" alt=""><span>GoblinVTT</span></a>
+  <div class="spacer"></div>
+  <div class="lang" role="group" aria-label="Język / Language"><button data-l="pl">PL</button><button data-l="en">EN</button></div>
+  <div class="who" id="who"></div>
+</div></header>
+
+<main class="wrap page">
+  <h1 data-t="myCamps"></h1>
+  <p class="small" data-t="campsLead" style="max-width:760px"></p>
+  <div id="need" class="empty" hidden><p data-t="needLogin"></p><button class="primary" id="bLogin" data-t="login"></button></div>
+  <div id="main" hidden>
+    <form class="newcamp" id="newF"><input id="newName" data-tp="newCamp" maxlength="40" required><button class="primary" data-t="create"></button></form>
+    <p style="margin:10px 0 0"><a class="btn ghost" href="/table" data-t="quick"></a></p>
+    <div class="camps" id="list"></div>
+    <section class="block" style="padding-top:20px"><h2 data-t="account" style="font-size:24px"></h2>
+      <div class="acct">
+        <form class="card stack" id="nameF"><label><span data-t="name"></span><input name="name" maxlength="40"></label><button data-t="saveName"></button><div class="ok" id="nameOk"></div></form>
+        <form class="card stack" id="passF"><label><span data-t="oldPass"></span><input name="old" type="password" autocomplete="current-password"></label>
+          <label><span data-t="newPass"></span><input name="nw" type="password" autocomplete="new-password" minlength="8"></label><button data-t="changePass"></button><div class="err" id="passErr"></div></form>
+      </div>
+      <p style="margin-top:18px"><button class="danger" id="bDelAcct" data-t="delAcct"></button></p>
+    </section>
+  </div>
+</main>
+<footer><div class="wrap"><p data-t="footer"></p><div><a href="/privacy" data-t="privacy"></a> · <a href="/licenses" data-t="licenses"></a></div></div></footer>
+
+<script type="module">
+import { initHeader, loadMe, openAuth, api, t, esc, lang, $, toast, pbkdfKey } from '/assets/site.js';
+initHeader();
+let me = await loadMe();
+if (!me) { $('#need').hidden = false; $('#bLogin').onclick = () => openAuth('login', '/campaigns'); openAuth('login', '/campaigns'); }
+else start();
+function fmtSize(n) { return n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' kB'; }
+function fmtDate(ms) { return new Date(ms).toLocaleString(lang === 'pl' ? 'pl-PL' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }); }
+async function list() {
+  const r = await api('/api/campaigns'); const L = $('#list'), cs = r.campaigns || [];
+  if (!cs.length) { L.innerHTML = `<div class="empty" style="grid-column:1/-1">${esc(t('noCamps'))}</div>`; return; }
+  L.innerHTML = cs.map((c) => `<div class="camp" data-id="${esc(c.id)}"><h3>${esc(c.name)}</h3>
+    <div class="meta">${c.size ? `${esc(t('updated'))}: ${esc(fmtDate(c.updated))} · ${esc(t('size'))} ${esc(fmtSize(c.size))}` : esc(t('never'))}</div>
+    <div class="row"><a class="btn primary" href="/table?c=${encodeURIComponent(c.id)}">${esc(t('open'))}</a><button data-a="ren">${esc(t('rename'))}</button><button class="danger" data-a="del">${esc(t('del'))}</button></div></div>`).join('');
+  L.querySelectorAll('.camp').forEach((el) => {
+    const id = el.dataset.id, name = cs.find((c) => c.id === id).name;
+    el.querySelector('[data-a=ren]').onclick = async () => { const n = prompt(t('renameQ'), name); if (n && n.trim()) { await api('/api/campaigns/' + id, { method: 'PATCH', body: { name: n.trim() } }); list(); } };
+    el.querySelector('[data-a=del]').onclick = async () => { if (confirm(t('delQ', name))) { await api('/api/campaigns/' + id, { method: 'DELETE' }); list(); } };
+  });
+}
+function start() {
+  $('#main').hidden = false; list(); document.addEventListener('langchange', list);
+  $('#newF').onsubmit = async (e) => { e.preventDefault(); const n = $('#newName').value.trim(); if (!n) return;
+    const r = await api('/api/campaigns', { method: 'POST', body: { name: n } }); if (!r.ok) return toast(t(r.error === 'limit' ? 'limit' : 'eNet'));
+    $('#newName').value = ''; list(); };
+  const nf = $('#nameF'); nf.name.value = me.name || '';
+  nf.onsubmit = async (e) => { e.preventDefault(); const r = await api('/api/me', { method: 'PATCH', body: { name: nf.name.value } }); if (r.user) { me = r.user; $('#nameOk').textContent = t('saved'); } };
+  const pf = $('#passF');
+  pf.onsubmit = async (e) => { e.preventDefault(); const err = $('#passErr'); err.textContent = ''; err.className = 'err';
+    if (pf.nw.value.length < 8) return (err.textContent = t('ePass'));
+    const oldKey = pf.old.value ? await pbkdfKey(me.email, pf.old.value) : '', newKey = await pbkdfKey(me.email, pf.nw.value);
+    const r = await api('/api/password', { method: 'POST', body: { oldKey, newKey } });
+    if (r.ok) { err.className = 'ok'; err.textContent = t('saved'); pf.reset(); } else err.textContent = t('eBad'); };
+  $('#bDelAcct').onclick = async () => { if (confirm(t('delAcctQ'))) { await api('/api/account', { method: 'DELETE' }); location.href = '/'; } };
+}
+</script>
+</body>
+</html>

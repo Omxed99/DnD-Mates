@@ -1,5 +1,5 @@
 {
-  // Cloudflare Workers: strona gry + pokoje (Durable Objects)
+  // Cloudflare Workers: strona tytułowa, konta, kampanie i stół (Durable Objects)
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "goblinvtt",
   "main": "src/worker.js",
@@ -10,16 +10,19 @@
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",
-    "run_worker_first": ["/room/*", "/host/*", "/health", "/dm", "/dm/*"]
+    "run_worker_first": ["/api/*", "/ws/*", "/room/*", "/host/*", "/health", "/dm", "/dm/*"]
   },
   "durable_objects": {
-    "bindings": [{ "name": "ROOMS", "class_name": "Room" }]
+    "bindings": [
+      { "name": "ROOMS", "class_name": "Room" },
+      { "name": "ACCOUNTS", "class_name": "Accounts" },
+      { "name": "CAMPAIGNS", "class_name": "CampaignStore" }
+    ]
   },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }],
-  "vars": {
-    // logowanie MG przez Cloudflare Access (nazwa zespołu i AUD aplikacji — wartości publiczne, nie sekrety)
-    "ACCESS_TEAM_DOMAIN": "green-moon-c334.cloudflareaccess.com",
-    "ACCESS_AUD": "76883f43618c49e12cdebdad37958157655e229b56455124185b57a565e673d2"
-  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["Room"] },
+    { "tag": "v2", "new_sqlite_classes": ["Accounts", "CampaignStore"] }
+  ],
+  // sekrety (Settings → Variables and secrets): DISCORD_CLIENT_ID, DISCORD_CLIENT_SECRET, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET
   "observability": { "enabled": true }
 }
