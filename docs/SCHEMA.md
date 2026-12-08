@@ -488,6 +488,28 @@ Aplikacja ma wbudowane cechy wszystkich 12 klas (poziomy 1–20) oraz po jednej 
 
 Podklasy z paczek (`subclasses`) uzupełniają wbudowane. Wpis o tym samym `id` nadpisuje wbudowany. Gdy klasa osiąga poziom podklasy, awans wymaga jej wyboru. Postać z kilkoma klasami może mieć osobną podklasę dla każdej z nich.
 
+## Opisy fabularne do wbudowanych wpisów (`fluffs`)
+
+Paczka może dodać opis fabularny do wbudowanych ras i pochodzeń bez ich nadpisywania:
+
+```json
+"fluffs": {
+  "species": { "dwarf": "Tekst opisu…" },
+  "backgrounds": { "acolyte": "Tekst opisu…" }
+}
+```
+
+Klucz to `id` wbudowanego wpisu, wartość to tekst (do 4000 znaków). Opis trafia tylko na pełną kartę do druku; po usunięciu paczki znika.
+
+## Karta do druku (PDF)
+
+Przycisk **🖨 PDF** na karcie postaci pyta o wersję:
+
+- **Pełna karta**: pierwsza strona z liczbami, potem opisy: rasa (fluff, cechy), pochodzenie, cechy klasy i podklasy do obecnego poziomu, featy, czary (czas rzucania, zasięg, komponenty, czas trwania, opis, wyższe poziomy) i przedmioty z opisem (zestrojone i założone najpierw). Na górze portret postaci.
+- **Skrócona karta**: jedna strona, same nazwy.
+
+Teksty pochodzą z katalogu, więc karta pokazuje tylko to, co jest w załadowanych paczkach.
+
 ## Zapis kampanii do chmury (`goblinvtt-cloud`)
 
 Kopia „do chmury” to pełna kopia kampanii (jak `dndmates-backup`) z jedną różnicą: wpisy z paczek oznaczonych **🔒 tylko lokalnie** są zastępowane odnośnikiem:
