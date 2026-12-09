@@ -3,6 +3,9 @@ import { RoomEnvironment } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/exam
 import * as C from 'https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js';
 
 const step = 1 / 120, limit = 480, tau = 2 * Math.PI;
+// Strojenie wyglądu i rzutu (rozmiar kości, odbicia, celowanie w środek, jasność).
+const TUNE = {view:15, viewPer:4.6, rest:.48, height:3.4, up:1.2, aim:2.6, shift:.12, speed0:2, speedK:1.05,
+  slide:.62, spin:.86, exposure:.92, env:.62, key:2.5, fill:.95};
 const sides = [4, 6, 8, 10, 12, 20, 100];
 const themes = {
   ivory: ['#e7d4ae', '#fdf4d7', '#302018', .28, .02, 0],
@@ -139,7 +142,7 @@ function requests(dice, random) {
 
 function cameraFor(aspect, count) {
   const camera = new T.PerspectiveCamera(32, aspect, .1, 500);
-  const distance = Math.max(12, Math.sqrt(count) * 3.75) / (Math.min(1, aspect) * Math.tan(16 * Math.PI / 180) * 2);
+  const distance = Math.max(TUNE.view, Math.sqrt(count) * TUNE.viewPer) / (Math.min(1, aspect) * Math.tan(16 * Math.PI / 180) * 2);
   const angle = 65 * Math.PI / 180;
   camera.position.set(0, distance * Math.sin(angle), distance * Math.cos(angle));
   camera.lookAt(0, 0, 0);
@@ -174,7 +177,7 @@ function simulate(parts, camera, opts, random) {
   world.solver.iterations = 6;
   const contact = world.defaultContactMaterial;
   contact.friction = .44;
-  contact.restitution = .36;
+  contact.restitution = TUNE.rest;
   contact.contactEquationStiffness = 2e7;
   const edges = boundary(camera), impacts = [];
   function plane(point, n, group, kind) {
@@ -194,18 +197,24 @@ function simulate(parts, camera, opts, random) {
   const lanes = Math.max(1, Math.floor(gate.a.distanceTo(gate.b) / 2.45));
   const across = edges[(side+2)%4].a.clone().sub(gate.a).dot(gate.normal);
   let tick = 0, loudest = null;
+  // Garść kości startuje skupiona przy środku krawędzi i leci w stronę środka stołu.
+  const edgeLen = gate.a.distanceTo(gate.b), cols = Math.min(lanes, Math.max(2, Math.ceil(Math.sqrt(parts.length))));
+  const aim = vec((random()-.5)*TUNE.aim, 0, (random()-.5)*TUNE.aim*.6);
   const bodies = parts.map(({m},i) => {
-    const row = Math.floor(i / lanes);
-    const occupied = Math.min(lanes, parts.length-row*lanes);
-    const t = .5 + ((i%lanes+.5)/occupied-.5)*.8 + (random()-.5)*.07/occupied;
+    const row = Math.floor(i / cols);
+    const occupied = Math.min(cols, parts.length-row*cols);
+    const t = .5 + TUNE.shift*(random()-.5) + ((i%cols+.5)/occupied-.5)*occupied*2.3/edgeLen + (random()-.5)*.15/edgeLen;
     const start = gate.a.clone().lerp(gate.b,t).addScaledVector(gate.normal,-1.7-row*2.15);
     const body = new C.Body({mass:1, shape:m.shape, collisionFilterGroup:1, collisionFilterMask:63 ^ gateBit,
       linearDamping:.29, angularDamping:.32, sleepSpeedLimit:.5, sleepTimeLimit:.12});
-    body.position.set(start.x,2.4+random()*1.5,start.z);
+    body.position.set(start.x,TUNE.height+random()*1.5,start.z);
     const u = random(), a = tau*random(), b = tau*random();
     body.quaternion.set(Math.sqrt(1-u)*Math.sin(a),Math.sqrt(1-u)*Math.cos(a),Math.sqrt(u)*Math.sin(b),Math.sqrt(u)*Math.cos(b));
-    const speed = 5 + across*(.42+.2*random()) + row*2.4, drift = (random()-.5)*3.2;
-    body.velocity.set(gate.normal.x*speed-gate.normal.z*drift,.3+2*random(),gate.normal.z*speed+gate.normal.x*drift);
+    // Kierunek: od miejsca startu do punktu w pobliżu środka (każda kość z małym rozrzutem).
+    const goal = aim.clone().add(vec((random()-.5)*1.6,0,(random()-.5)*1.6)), dir = goal.sub(start).setY(0);
+    const dist = dir.length(); dir.normalize();
+    const speed = TUNE.speed0 + dist*(TUNE.speedK+.18*random()) + row*1.2;
+    body.velocity.set(dir.x*speed,TUNE.up+2*random(),dir.z*speed);
     body.angularVelocity.set(...Array.from({length:3}, () => (random()<.5?-1:1)*(4+random()*10)));
     body.addEventListener('collide', ({contact,body:other}) => {
       const strength = Math.min(1, Math.abs(contact.getImpactVelocityAlongNormal()) / 17);
@@ -235,7 +244,7 @@ function simulate(parts, camera, opts, random) {
     for (const c of world.contacts) {
       const b=c.bi.kind==='table'?c.bj:c.bj.kind==='table'?c.bi:null;
       if (b && Math.abs(b.velocity.y)<2.8) {
-        b.linearDamping=.96; b.angularDamping=.996;
+        b.linearDamping=TUNE.slide; b.angularDamping=TUNE.spin;
       }
     }
     for (const b of bodies) {
@@ -460,15 +469,15 @@ function makeEngine() {
   engine={canvas, renderer, host, scene, resources, geometries:new Map(), materials:new Map()};
   renderer.outputColorSpace=T.SRGBColorSpace;
   renderer.toneMapping=T.ACESFilmicToneMapping;
-  renderer.toneMappingExposure=1.12;
+  renderer.toneMappingExposure=TUNE.exposure;
   renderer.setClearColor(0,0);
   renderer.shadowMap.enabled=true; renderer.shadowMap.type=T.PCFSoftShadowMap;
   const room=new RoomEnvironment(), pmrem=new T.PMREMGenerator(renderer);
   let env;
   try { env=pmrem.fromScene(room,.025); } finally { room.dispose(); pmrem.dispose(); }
-  scene.environment=env.texture; scene.environmentIntensity=.85;
+  scene.environment=env.texture; scene.environmentIntensity=TUNE.env;
   resources.push(env);
-  const key=new T.DirectionalLight(0xffe6c6,3.3), fill=new T.DirectionalLight(0xb9d7ff,1.35);
+  const key=new T.DirectionalLight(0xffe6c6,TUNE.key), fill=new T.DirectionalLight(0xb9d7ff,TUNE.fill);
   const rim=new T.DirectionalLight(0xffc460,0);
   key.castShadow=true; key.shadow.mapSize.set(1024,1024); key.shadow.normalBias=.025; key.shadow.bias=-.0002;
   fill.position.set(6,7,-4); rim.position.set(2,3,-7);
@@ -748,4 +757,19 @@ async function _selfTest(n=1000) {
   }
   return report;
 }
-export default {ready, roll, finish, clear, setTheme, _selfTest};
+// Statystyki do strojenia: gdzie kończą kości (0 = środek, 1 = krawędź), ile razy uderzają w stół, czas.
+function _stats(n=200,count=3,set) {
+  if(set) Object.assign(TUNE,set);
+  const random=generator(77), out={runs:n,meanR:0,maxR:0,hits:0,wallHits:0,avgMs:0,maxMs:0};
+  for(let run=0;run<n;run++) {
+    const dice=Array.from({length:count},(_,i)=>({s:sides[(run+i)%6]}));
+    const cam=cameraFor(1.7,count), {parts}=requests(dice,random), sim=simulate(parts,cam,{},random);
+    const e=boundary(cam), hx=Math.max(...e.map(x=>Math.abs(x.a.x))), hz=Math.max(...e.map(x=>Math.abs(x.a.z)));
+    parts.forEach((_,i)=>{const o=sim.tick*sim.stride+i*7, r=Math.max(Math.abs(sim.track[o])/hx,Math.abs(sim.track[o+2])/hz);
+      out.meanR+=r/(n*count); out.maxR=Math.max(out.maxR,r);});
+    out.hits+=sim.impacts.filter(h=>h.kind==='table').length/n; out.wallHits+=sim.impacts.filter(h=>h.kind==='wall').length/n;
+    const ms=sim.tick*step*1000; out.avgMs+=ms/n; out.maxMs=Math.max(out.maxMs,ms);
+  }
+  return out;
+}
+export default {ready, roll, finish, clear, setTheme, _selfTest, _stats};
