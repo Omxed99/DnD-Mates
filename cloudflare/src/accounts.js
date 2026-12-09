@@ -115,12 +115,17 @@ export class AccountsCore {
     this.sql.exec(`DELETE FROM fails WHERE k=?`, ke);
     return { user: this.pub(u), token: await this.newSession(u.id) };
   }
-  async changePassword(userId, { oldKey, newKey }) {
+  /* zmiana hasła z poziomu konta: limit prób jak przy logowaniu, po zmianie wylogowuje inne urządzenia (keepTok = bieżąca sesja) */
+  async changePassword(userId, { oldKey, newKey }, keepTok) {
     const u = this.row(`SELECT * FROM users WHERE id=?`, userId); if (!u) return { error: 'bad' };
+    if (/@oauth\.invalid$/.test(u.email)) return { error: 'oauth-only' };
+    const k = 'pw:' + userId; if (this.locked(k)) return { error: 'locked' };
     if (!/^[0-9a-f]{64}$/.test(String(newKey || ''))) return { error: 'key' };
-    if (u.pw && (await sha256(u.salt + oldKey)) !== u.pw) return { error: 'bad' };
+    if (u.pw && (await sha256(u.salt + oldKey)) !== u.pw) { this.fail(k); return { error: 'bad' }; }
     const salt = rnd(16); this.sql.exec(`UPDATE users SET pw=?, salt=? WHERE id=?`, await sha256(salt + newKey), salt, userId);
-    return { ok: true };
+    this.sql.exec(`DELETE FROM sessions WHERE user_id=? AND h<>?`, userId, keepTok ? await sha256(keepTok) : '');
+    this.sql.exec(`DELETE FROM tokens WHERE user_id=? AND kind='reset'`, userId); this.sql.exec(`DELETE FROM fails WHERE k=?`, k);
+    return { ok: true, user: this.pub(this.row(`SELECT * FROM users WHERE id=?`, userId)) };
   }
   setProfile(userId, { name, lang, prefs }) {
     if (prefs !== undefined) { const p = cleanPrefs(prefs); if (p) this.sql.exec(`UPDATE users SET prefs=? WHERE id=?`, JSON.stringify(p), userId); }

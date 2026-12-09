@@ -129,7 +129,7 @@ export async function handleApi(req, env, deps) {
     const ok = await sendMail(env, deps, r.user.email, 'verify', { lang: r.user.lang, name: r.user.name, link: url.origin + '/api/verify?t=' + encodeURIComponent(r.token) });
     return json(ok ? { ok: true } : { error: 'send' }, ok ? 200 : 502);
   }
-  if (p === '/api/password' && m === 'POST') { const b = await body(req); const r = await deps.acc.changePassword(user.id, b); return json(r, r.error ? 400 : 200); }
+  if (p === '/api/password' && m === 'POST') { const b = await body(req); const r = await deps.acc.changePassword(user.id, b, cookieOf(req, COOKIE)); return json(r, r.error === 'locked' ? 429 : r.error ? 400 : 200); }
 
   if (p === '/api/account' && m === 'DELETE') {
     const r = await deps.acc.deleteUser(user.id);
