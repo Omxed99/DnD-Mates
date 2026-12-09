@@ -617,8 +617,10 @@ function makeRoll(plan,camera,sim,opts,resolve) {
         gl_FragColor=vec4(1.,.79,.38,ray*lightness*(1.-pulse));}`});
     r.stars=new T.Points(g,mat); r.stars.visible=false; root.add(r.stars); r.owned.push(g,mat);
   }
-  if(opts.label) {
-    r.caption=tag(ui,String(opts.label)+' · '+plan.values.reduce((a,b)=>a+b,0));
+  // opts.total: suma podana przez stół (z modyfikatorami); null = bez sumy
+  const sum=opts.total===undefined?plan.values.reduce((a,b)=>a+b,0):opts.total;
+  if(opts.label || sum!=null) {
+    r.caption=tag(ui,[opts.label,sum].filter(x=>x!=null && x!=='').map(String).join(' · '));
     r.caption.style.padding='5px 10px';
   }
   return r;

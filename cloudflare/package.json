@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "prepare-site": "rm -rf public && mkdir -p public && cp -r ../site/. public/ && cp ../index.html public/table.html && cp ../srd-5.2-pack.json public/srd-5.2-pack.json && cp ../favicon.ico public/favicon.ico && cp -r ../icons public/icons && cp -r ../art public/art",
+    "prepare-site": "rm -rf public && mkdir -p public && cp -r ../site/. public/ && cp ../index.html public/table.html && cp ../dice3d.js public/dice3d.js && cp ../srd-5.2-pack.json public/srd-5.2-pack.json && cp ../favicon.ico public/favicon.ico && cp -r ../icons public/icons && cp -r ../art public/art",
     "dev": "npm run prepare-site && wrangler dev",
     "deploy": "npm run prepare-site && wrangler deploy",
     "test": "node test/api.test.mjs && node test/mail.test.mjs",
