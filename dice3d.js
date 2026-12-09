@@ -4,8 +4,8 @@ import * as C from 'https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es
 
 const step = 1 / 120, limit = 480, tau = 2 * Math.PI;
 // Strojenie wyglądu i rzutu (rozmiar kości, odbicia, celowanie w środek, jasność).
-const TUNE = {view:15, viewPer:4.6, rest:.48, height:3.4, up:1.2, aim:2.6, shift:.12, speed0:2, speedK:1.05,
-  slide:.62, spin:.86, exposure:.92, env:.62, key:2.5, fill:.95};
+const TUNE = {view:15, viewPer:4.6, rest:.45, height:3.4, up:1.2, aim:2.6, shift:.12, speed0:2, speedK:1.05,
+  slide:.8, spin:.95, g:36, sleep:.5, exposure:.92, env:.62, key:2.5, fill:.95};
 const sides = [4, 6, 8, 10, 12, 20, 100];
 const themes = {
   ivory: ['#e7d4ae', '#fdf4d7', '#302018', .28, .02, 0],
@@ -172,7 +172,7 @@ class TableBroadphase extends C.SAPBroadphase {
 }
 
 function simulate(parts, camera, opts, random) {
-  const world = new C.World({gravity:new C.Vec3(0,-36,0), allowSleep:true});
+  const world = new C.World({gravity:new C.Vec3(0,-TUNE.g,0), allowSleep:true});
   world.broadphase = new TableBroadphase(world);
   world.solver.iterations = 6;
   const contact = world.defaultContactMaterial;
@@ -206,7 +206,7 @@ function simulate(parts, camera, opts, random) {
     const t = .5 + TUNE.shift*(random()-.5) + ((i%cols+.5)/occupied-.5)*occupied*2.3/edgeLen + (random()-.5)*.15/edgeLen;
     const start = gate.a.clone().lerp(gate.b,t).addScaledVector(gate.normal,-1.7-row*2.15);
     const body = new C.Body({mass:1, shape:m.shape, collisionFilterGroup:1, collisionFilterMask:63 ^ gateBit,
-      linearDamping:.29, angularDamping:.32, sleepSpeedLimit:.5, sleepTimeLimit:.12});
+      linearDamping:.29, angularDamping:.32, sleepSpeedLimit:TUNE.sleep, sleepTimeLimit:.12});
     body.position.set(start.x,TUNE.height+random()*1.5,start.z);
     const u = random(), a = tau*random(), b = tau*random();
     body.quaternion.set(Math.sqrt(1-u)*Math.sin(a),Math.sqrt(1-u)*Math.cos(a),Math.sqrt(u)*Math.sin(b),Math.sqrt(u)*Math.cos(b));
