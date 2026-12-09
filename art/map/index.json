@@ -1,0 +1,971 @@
+{
+"tex": [
+"brick",
+"brush",
+"carpet",
+"cave",
+"chasm",
+"cliff",
+"cobble",
+"deck",
+"deep",
+"dirt",
+"forest",
+"grass",
+"ice",
+"lava",
+"mud",
+"road",
+"rock",
+"roof",
+"rubble",
+"sand",
+"shallow",
+"snow",
+"stone",
+"tiles",
+"wood"
+],
+"props": {
+"barrel": [
+121,
+128
+],
+"barrel-broken": [
+128,
+119
+],
+"crate": [
+127,
+128
+],
+"chest-open": [
+121,
+128
+],
+"chest": [
+128,
+97
+],
+"bones": [
+128,
+121
+],
+"cage": [
+128,
+125
+],
+"pillar-base": [
+128,
+128
+],
+"rubble": [
+128,
+118
+],
+"torch-stand": [
+87,
+128
+],
+"brazier": [
+128,
+106
+],
+"table-candle": [
+128,
+112
+],
+"stool": [
+122,
+128
+],
+"chains": [
+128,
+123
+],
+"trapdoor": [
+128,
+122
+],
+"puddle": [
+128,
+107
+],
+"table-round": [
+126,
+128
+],
+"table-square": [
+128,
+125
+],
+"chair": [
+117,
+128
+],
+"bar-stool": [
+125,
+128
+],
+"bench": [
+128,
+64
+],
+"keg": [
+93,
+128
+],
+"crate-bottles": [
+121,
+128
+],
+"sack-flour": [
+117,
+128
+],
+"rug": [
+128,
+96
+],
+"hearth-corner": [
+124,
+128
+],
+"bucket-mop": [
+126,
+128
+],
+"plate-food": [
+125,
+128
+],
+"woodpile": [
+123,
+128
+],
+"herb-pot": [
+126,
+128
+],
+"lute": [
+67,
+128
+],
+"spilled-ale": [
+128,
+117
+],
+"bush": [
+128,
+117
+],
+"bush-flower": [
+128,
+118
+],
+"fern": [
+128,
+117
+],
+"stump": [
+128,
+124
+],
+"log": [
+128,
+57
+],
+"boulder-moss": [
+128,
+118
+],
+"rocks": [
+128,
+107
+],
+"mushroom-ring": [
+128,
+117
+],
+"grass-tuft": [
+128,
+123
+],
+"bramble": [
+128,
+115
+],
+"sapling": [
+128,
+126
+],
+"beehive": [
+128,
+115
+],
+"den-hole": [
+128,
+119
+],
+"leaves": [
+128,
+117
+],
+"pond-lily": [
+128,
+115
+],
+"well-old": [
+127,
+128
+],
+"campfire-unlit": [
+128,
+124
+],
+"campfire": [
+128,
+124
+],
+"bedroll": [
+89,
+128
+],
+"backpack": [
+128,
+126
+],
+"cooking-pot": [
+128,
+123
+],
+"woodpile-camp": [
+128,
+126
+],
+"tent-small": [
+95,
+128
+],
+"saddle": [
+128,
+104
+],
+"hay": [
+128,
+92
+],
+"water-barrel": [
+118,
+128
+],
+"signpost": [
+128,
+48
+],
+"rack-spears": [
+128,
+80
+],
+"hitching-post": [
+128,
+65
+],
+"crate-supplies": [
+122,
+128
+],
+"lantern": [
+88,
+128
+],
+"map-table": [
+128,
+106
+],
+"altar": [
+128,
+83
+],
+"offering-bowl": [
+123,
+128
+],
+"candles": [
+122,
+128
+],
+"reliquary": [
+128,
+91
+],
+"statue-head": [
+111,
+128
+],
+"prayer-cushion": [
+127,
+128
+],
+"urn": [
+128,
+109
+],
+"incense": [
+128,
+127
+],
+"bookstand": [
+128,
+116
+],
+"floor-roots": [
+128,
+128
+],
+"holy-font": [
+128,
+128
+],
+"skulls": [
+128,
+122
+],
+"bench-stone": [
+128,
+61
+],
+"column-fallen": [
+128,
+71
+],
+"rug-ornate": [
+128,
+94
+],
+"candelabra": [
+128,
+126
+],
+"crate-apples": [
+128,
+125
+],
+"basket-fish": [
+128,
+111
+],
+"barrel-pickles": [
+123,
+128
+],
+"sack-grain": [
+128,
+119
+],
+"handcart": [
+92,
+128
+],
+"trough": [
+128,
+58
+],
+"well-roof-small": [
+128,
+126
+],
+"lamp-post": [
+128,
+121
+],
+"clay-pots": [
+122,
+128
+],
+"fabric-rolls": [
+128,
+79
+],
+"anvil": [
+128,
+70
+],
+"grindstone": [
+128,
+126
+],
+"chicken-coop": [
+128,
+100
+],
+"straw": [
+128,
+113
+],
+"flower-box": [
+128,
+68
+],
+"fence-gate": [
+128,
+51
+],
+"headstone": [
+118,
+128
+],
+"headstone-cracked": [
+112,
+128
+],
+"grave-cross": [
+88,
+128
+],
+"grave-wood": [
+102,
+128
+],
+"angel-statue": [
+108,
+128
+],
+"open-grave": [
+95,
+128
+],
+"grave-mound": [
+105,
+128
+],
+"fence-iron": [
+128,
+70
+],
+"fence-iron-corner": [
+111,
+128
+],
+"deadbush": [
+128,
+108
+],
+"lantern-post": [
+45,
+128
+],
+"bones-small": [
+128,
+101
+],
+"tombstone-broken": [
+110,
+128
+],
+"grave-flowers": [
+123,
+128
+],
+"shrine": [
+95,
+128
+],
+"shovel": [
+96,
+128
+],
+"stalagmite": [
+86,
+128
+],
+"stalagmites": [
+118,
+128
+],
+"stalagmite-broken": [
+123,
+128
+],
+"crystal-blue": [
+128,
+128
+],
+"crystal-purple": [
+127,
+128
+],
+"mushrooms-glow": [
+125,
+128
+],
+"cave-pool": [
+128,
+114
+],
+"rock-pillar": [
+96,
+128
+],
+"mineral-vein": [
+128,
+117
+],
+"web": [
+128,
+124
+],
+"giant-mushrooms": [
+127,
+128
+],
+"bones-cave": [
+128,
+112
+],
+"rocks-loose": [
+128,
+126
+],
+"rock-damp": [
+128,
+114
+],
+"spring": [
+128,
+117
+],
+"pickaxe": [
+128,
+125
+],
+"mast": [
+119,
+128
+],
+"helm": [
+124,
+128
+],
+"anchor": [
+104,
+128
+],
+"rope-coil": [
+128,
+121
+],
+"capstan": [
+111,
+128
+],
+"hatch": [
+123,
+128
+],
+"barrel-ship": [
+128,
+102
+],
+"cargo-net": [
+128,
+124
+],
+"sailcloth": [
+128,
+108
+],
+"bucket": [
+110,
+128
+],
+"fishing-net": [
+128,
+110
+],
+"oars": [
+128,
+77
+],
+"ballista": [
+128,
+127
+],
+"bell": [
+128,
+125
+],
+"lantern-hook": [
+82,
+128
+],
+"crates": [
+110,
+128
+],
+"sandstone": [
+128,
+126
+],
+"dry-bush": [
+128,
+125
+],
+"succulent": [
+128,
+128
+],
+"amphora": [
+128,
+110
+],
+"pillar-sandstone": [
+113,
+128
+],
+"bones-sand": [
+128,
+95
+],
+"oasis": [
+128,
+127
+],
+"camel-saddle": [
+128,
+100
+],
+"trade-rug": [
+128,
+114
+],
+"chest-buried": [
+128,
+107
+],
+"obelisk": [
+112,
+128
+],
+"tent-desert": [
+128,
+126
+],
+"burrow": [
+128,
+125
+],
+"spear": [
+78,
+128
+],
+"well-dry": [
+128,
+127
+],
+"pots": [
+128,
+116
+],
+"ice-chunk": [
+128,
+117
+],
+"ice-shards": [
+128,
+110
+],
+"rock-snow": [
+128,
+116
+],
+"crate-snow": [
+125,
+128
+],
+"pond-frozen": [
+128,
+113
+],
+"sled": [
+128,
+67
+],
+"bush-snow": [
+128,
+122
+],
+"firewood-snow": [
+128,
+100
+],
+"barrel-frozen": [
+116,
+128
+],
+"stump-snow": [
+128,
+119
+],
+"furs": [
+128,
+116
+],
+"ice-hole": [
+128,
+119
+],
+"snowdrift": [
+128,
+110
+],
+"tent-snow": [
+127,
+128
+],
+"skis": [
+94,
+128
+],
+"campfire-frozen": [
+128,
+118
+],
+"bookshelf": [
+128,
+119
+],
+"wardrobe": [
+122,
+128
+],
+"desk": [
+128,
+94
+],
+"drawers": [
+128,
+121
+],
+"nightstand": [
+117,
+128
+],
+"cauldron": [
+128,
+113
+],
+"bookpile": [
+128,
+125
+],
+"banner": [
+74,
+128
+],
+"armor-stand": [
+95,
+128
+],
+"alchemy-table": [
+128,
+113
+],
+"side-table": [
+101,
+128
+],
+"coat-rack": [
+53,
+128
+],
+"sacks": [
+128,
+124
+],
+"rope": [
+128,
+118
+],
+"throne": [
+106,
+128
+],
+"cushion": [
+128,
+127
+],
+"dummy": [
+127,
+128
+],
+"target": [
+108,
+128
+],
+"rack-swords": [
+128,
+105
+],
+"spikes": [
+127,
+128
+],
+"portcullis": [
+128,
+127
+],
+"chains-heavy": [
+128,
+114
+],
+"banner-pole": [
+72,
+128
+],
+"sand-pit": [
+125,
+128
+],
+"pillar-stump": [
+121,
+128
+],
+"statue-broken": [
+128,
+116
+],
+"wall-corner": [
+128,
+119
+],
+"arch-piece": [
+128,
+96
+],
+"pillar-ivy": [
+91,
+128
+],
+"stone-block": [
+126,
+128
+],
+"slab-cracked": [
+128,
+125
+],
+"vines": [
+128,
+121
+],
+"pine": [
+253,
+256
+],
+"birch": [
+249,
+256
+],
+"deadtree": [
+250,
+256
+],
+"boulder": [
+256,
+235
+],
+"palm": [
+255,
+256
+],
+"pine-snow": [
+254,
+256
+],
+"crystal-big": [
+250,
+256
+],
+"beast-skull": [
+256,
+228
+],
+"stairs": [
+178,
+256
+],
+"well": [
+235,
+256
+],
+"statue": [
+248,
+256
+],
+"fountain": [
+250,
+256
+],
+"lifeboat": [
+176,
+384
+],
+"bed-double": [
+227,
+256
+],
+"bed": [
+112,
+256
+],
+"coffin": [
+112,
+256
+],
+"stall": [
+256,
+149
+],
+"fireplace": [
+256,
+153
+],
+"pew": [
+256,
+139
+],
+"bar": [
+512,
+130
+],
+"feast-table": [
+256,
+104
+],
+"sarcophagus": [
+256,
+111
+],
+"wall-ruin": [
+384,
+90
+],
+"oak": [
+379,
+384
+],
+"wagon": [
+150,
+384
+],
+"tent": [
+384,
+383
+],
+"bridge": [
+193,
+512
+]
+}
+}
