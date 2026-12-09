@@ -5,7 +5,7 @@ import * as C from 'https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es
 const step = 1 / 120, limit = 480, tau = 2 * Math.PI;
 // Strojenie wyglądu i rzutu (rozmiar kości, odbicia, celowanie w środek, jasność).
 const TUNE = {view:15, viewPer:4.6, rest:.45, height:3.4, up:1.2, aim:2.6, shift:.12, speed0:2, speedK:1.05,
-  slide:.8, spin:.95, g:36, sleep:.5, exposure:.92, env:.62, key:2.5, fill:.95};
+  slide:.8, spin:.95, g:44, sleep:.8, exposure:.92, env:.62, key:2.5, fill:.95};
 const sides = [4, 6, 8, 10, 12, 20, 100];
 const themes = {
   ivory: ['#e7d4ae', '#fdf4d7', '#302018', .28, .02, 0],
