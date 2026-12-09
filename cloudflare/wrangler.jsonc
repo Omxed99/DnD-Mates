@@ -23,6 +23,7 @@
     { "tag": "v1", "new_sqlite_classes": ["Room"] },
     { "tag": "v2", "new_sqlite_classes": ["Accounts", "CampaignStore"] }
   ],
-  // sekrety (Settings → Variables and secrets): DISCORD_CLIENT_ID, DISCORD_CLIENT_SECRET, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET
+  // sekrety (Settings → Variables and secrets, typ Secret — nigdy w tym pliku): DISCORD_CLIENT_ID, DISCORD_CLIENT_SECRET, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, RESEND_API_KEY
+  // opcjonalnie: MAIL_FROM (domyślnie „GoblinVTT <noreply@goblinvtt.com>”)
   "observability": { "enabled": true }
 }

@@ -15,7 +15,10 @@ const T = {
     withDiscord: 'Zaloguj przez Discord', withGoogle: 'Zaloguj przez Google', submitLogin: 'Zaloguj się', submitReg: 'Załóż konto', working: 'Zabezpieczam hasło…',
     eBad: 'Nieprawidłowy e-mail albo hasło.', eLocked: 'Za dużo prób. Spróbuj ponownie za 15 minut.', eExists: 'Konto z tym e-mailem już istnieje — zaloguj się.', eEmail: 'Sprawdź adres e-mail.',
     ePass: 'Hasło musi mieć co najmniej 8 znaków.', ePass2: 'Hasła się różnią.', eOauthOnly: 'To konto loguje się przez Discord albo Google.', eNet: 'Brak połączenia z serwerem.', eOauth: 'Logowanie przez zewnętrzny serwis nie powiodło się.',
-    passNote: 'Hasło zabezpieczamy już w Twojej przeglądarce — serwer nigdy go nie widzi. Zapomniane hasło na razie zmienisz tylko przez kontakt z nami.',
+    passNote: 'Hasło zabezpieczamy już w Twojej przeglądarce — serwer nigdy go nie widzi.',
+    forgot: 'Nie pamiętasz hasła?', forgotH: 'Wpisz e-mail konta — wyślemy link do ustawienia nowego hasła.', sendLink: 'Wyślij link', forgotSent: 'Jeśli konto z tym adresem istnieje, wysłaliśmy na nie link. Sprawdź też folder spam.', noMail: 'Wysyłka maili jest chwilowo niedostępna.',
+    resetH: 'Ustaw nowe hasło dla konta {0}.', setPass: 'Ustaw hasło i zaloguj', eResetLink: 'Link do zmiany hasła wygasł albo został już użyty. Poproś o nowy.', backLogin: 'Wróć do logowania',
+    verifiedOk: 'Adres e-mail potwierdzony. Dzięki!', verifiedBad: 'Link potwierdzający wygasł albo został już użyty.', verifyBanner: 'Potwierdź adres e-mail — wysłaliśmy link na {0}. Bez tego nie odzyskasz konta, gdy zapomnisz hasła.', resend: 'Wyślij ponownie', resent: 'Wysłano. Sprawdź skrzynkę (i spam).',
     myCamps: 'Moje kampanie', campsLead: 'Kampania zapisuje się w chmurze: mapy, żetony, punkty życia, inicjatywa, notatki i postacie. Potwory i czary z paczek zapisujemy tylko jako odnośniki — ich treść wczytuje się z paczek na Twoim komputerze.',
     newCamp: 'Nazwa nowej kampanii', create: 'Utwórz', quick: 'Szybka gra bez kampanii', open: 'Otwórz stół', rename: 'Zmień nazwę', del: 'Usuń', noCamps: 'Nie masz jeszcze kampanii. Utwórz pierwszą powyżej.',
     updated: 'Zapisano', never: 'jeszcze pusta', size: 'rozmiar', renameQ: 'Nowa nazwa kampanii:', delQ: 'Usunąć kampanię „{0}” razem z zapisem w chmurze? Tego nie da się cofnąć.',
@@ -35,7 +38,10 @@ const T = {
     withDiscord: 'Sign in with Discord', withGoogle: 'Sign in with Google', submitLogin: 'Sign in', submitReg: 'Create account', working: 'Securing your password…',
     eBad: 'Wrong e-mail or password.', eLocked: 'Too many attempts. Try again in 15 minutes.', eExists: 'An account with this e-mail already exists — sign in.', eEmail: 'Check the e-mail address.',
     ePass: 'The password needs at least 8 characters.', ePass2: 'Passwords do not match.', eOauthOnly: 'This account signs in with Discord or Google.', eNet: 'Cannot reach the server.', eOauth: 'Signing in with the external service failed.',
-    passNote: 'Your password is secured in your browser — the server never sees it. For now, a forgotten password can only be reset by contacting us.',
+    passNote: 'Your password is secured in your browser — the server never sees it.',
+    forgot: 'Forgot your password?', forgotH: 'Enter your account e-mail — we will send a link to set a new password.', sendLink: 'Send link', forgotSent: 'If an account with this address exists, we have sent a link to it. Check your spam folder too.', noMail: 'Sending e-mails is unavailable right now.',
+    resetH: 'Set a new password for {0}.', setPass: 'Set password and sign in', eResetLink: 'The password link has expired or was already used. Ask for a new one.', backLogin: 'Back to sign in',
+    verifiedOk: 'E-mail address confirmed. Thanks!', verifiedBad: 'The confirmation link has expired or was already used.', verifyBanner: 'Confirm your e-mail — we sent a link to {0}. Without it you cannot recover your account if you forget your password.', resend: 'Send again', resent: 'Sent. Check your inbox (and spam).',
     myCamps: 'My campaigns', campsLead: 'Campaigns are saved in the cloud: maps, tokens, hit points, initiative, notes and characters. Monsters and spells from packs are saved only as references — their content loads from the packs on your computer.',
     newCamp: 'New campaign name', create: 'Create', quick: 'Quick game without a campaign', open: 'Open table', rename: 'Rename', del: 'Delete', noCamps: 'You have no campaigns yet. Create your first one above.',
     updated: 'Saved', never: 'still empty', size: 'size', renameQ: 'New campaign name:', delQ: 'Delete the campaign "{0}" with its cloud save? This cannot be undone.',
@@ -78,11 +84,16 @@ export function initHeader() {
   document.querySelectorAll('.lang button').forEach((b) => b.addEventListener('click', () => setLang(b.dataset.l)));
   document.addEventListener('langchange', renderWho);
   applyI18n();
+  /* powrót z linku potwierdzającego e-mail */
+  const q = new URLSearchParams(location.search), v = q.get('verified');
+  if (v) { setTimeout(() => toast(t(v === '1' ? 'verifiedOk' : 'verifiedBad')), 300); q.delete('verified'); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash); }
 }
-
-/* --- okno logowania / rejestracji --- */
+/* dostępne sposoby logowania i czy działa wysyłka maili */
 let providersP = null;
-export async function openAuth(mode = 'login', next) {
+export const providers = () => (providersP = providersP || api('/api/auth/providers').then((r) => ({ list: r.providers || [], mail: !!r.mail })).catch(() => ({ list: [], mail: false })));
+
+/* --- okno logowania / rejestracji / nowego hasła --- */
+export async function openAuth(mode = 'login', next, extra = {}) {
   let d = $('#authDlg');
   if (!d) {
     d = document.createElement('dialog'); d.id = 'authDlg';
@@ -91,44 +102,65 @@ export async function openAuth(mode = 'login', next) {
       <div class="oauth" id="aOauth"></div><div class="or" id="aOr" hidden><span data-t="or"></span></div>
       <form class="stack" id="aForm" novalidate>
         <label id="lName"><span data-t="name"></span><input name="name" autocomplete="nickname" maxlength="40"></label>
-        <label><span data-t="email"></span><input name="email" type="email" autocomplete="email" required></label>
-        <label><span data-t="password"></span><input name="password" type="password" autocomplete="current-password" required minlength="8"></label>
+        <p class="small" id="aHint" hidden></p>
+        <label id="lEmail"><span data-t="email"></span><input name="email" type="email" autocomplete="email" required></label>
+        <label id="lPass"><span data-t="password"></span><input name="password" type="password" autocomplete="current-password" required minlength="8"></label>
         <label id="lPass2"><span data-t="pass2"></span><input name="password2" type="password" autocomplete="new-password"></label>
-        <div class="err" id="aErr"></div><button class="primary" id="aGo" type="submit"></button><div class="small" data-t="passNote"></div>
+        <a href="#" class="small" id="aForgot" data-t="forgot" hidden></a>
+        <div class="err" id="aErr"></div><button class="primary" id="aGo" type="submit"></button><div class="small" id="aNote" data-t="passNote"></div>
       </form></div>`;
     document.body.append(d); applyI18n(d);
     d.querySelector('#aX').onclick = () => d.close();
-    d.querySelectorAll('.tabs button').forEach((b) => (b.onclick = () => setMode(b.dataset.m)));
+    d.querySelectorAll('.tabs button').forEach((b) => (b.onclick = () => d.setMode(b.dataset.m)));
     d.querySelector('#aForm').onsubmit = (e) => { e.preventDefault(); submitAuth(); };
-    providersP = providersP || api('/api/auth/providers').then((r) => r.providers || []).catch(() => []);
-    providersP.then((ps) => {
+    d.querySelector('#aForgot').onclick = (e) => { e.preventDefault(); d.setMode('forgot'); };
+    providers().then(({ list: ps, mail }) => {
+      d.dataset.mail = mail ? '1' : ''; d.setMode(d.dataset.mode);
       const o = d.querySelector('#aOauth'); o.innerHTML = '';
       const lab = { discord: ['withDiscord', '#5865F2'], google: ['withGoogle', '#ffffff'] };
       ps.forEach((p) => { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = `<span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${lab[p][1]}"></span> ${esc(t(lab[p][0]))}`;
         b.onclick = () => { location.href = `/api/oauth/${p}/start?next=${encodeURIComponent(d.dataset.next || '/campaigns')}`; }; o.append(b); });
-      d.querySelector('#aOr').hidden = !ps.length;
+      d.querySelector('#aOr').hidden = !ps.length || d.dataset.mode === 'reset';
     });
+    d.setMode = (m) => {
+      d.dataset.mode = m; const Q = (s) => d.querySelector(s), auth = m === 'login' || m === 'register';
+      d.querySelectorAll('.tabs button').forEach((b) => b.classList.toggle('on', b.dataset.m === m));
+      Q('.tabs').hidden = m === 'reset'; Q('#aOauth').hidden = !auth; Q('#aOr').hidden = !auth || !Q('#aOauth').children.length;
+      Q('#lName').hidden = m !== 'register'; Q('#lPass2').hidden = m !== 'register' && m !== 'reset'; Q('#lPass').hidden = m === 'forgot';
+      Q('#lEmail').hidden = m === 'reset'; Q('#aForgot').hidden = m !== 'login' || !d.dataset.mail;
+      Q('#aHint').hidden = m !== 'forgot' && m !== 'reset'; Q('#aHint').textContent = m === 'forgot' ? t('forgotH') : m === 'reset' ? t('resetH', d.dataset.email || '') : '';
+      Q('#aNote').hidden = m === 'forgot';
+      Q('input[name=password]').autocomplete = m === 'login' ? 'current-password' : 'new-password';
+      Q('#aGo').textContent = t({ register: 'submitReg', forgot: 'sendLink', reset: 'setPass' }[m] || 'submitLogin');
+      const e = Q('#aErr'); e.textContent = ''; e.className = 'err';
+    };
   }
   d.dataset.next = next || new URLSearchParams(location.search).get('next') || '/campaigns';
-  setMode(mode); d.querySelector('#aErr').textContent = '';
+  if (extra.token) { d.dataset.token = extra.token; d.dataset.email = extra.email || ''; }
+  d.setMode(mode);
   if (!d.open) d.showModal();
-  setTimeout(() => d.querySelector(mode === 'register' ? 'input[name=name]' : 'input[name=email]').focus(), 30);
-  function setMode(m) {
-    d.dataset.mode = m; d.querySelectorAll('.tabs button').forEach((b) => b.classList.toggle('on', b.dataset.m === m));
-    d.querySelector('#lName').hidden = d.querySelector('#lPass2').hidden = m !== 'register';
-    d.querySelector('input[name=password]').autocomplete = m === 'register' ? 'new-password' : 'current-password';
-    d.querySelector('#aGo').textContent = t(m === 'register' ? 'submitReg' : 'submitLogin');
-  }
+  setTimeout(() => d.querySelector(mode === 'register' ? 'input[name=name]' : mode === 'reset' ? 'input[name=password]' : 'input[name=email]').focus(), 30);
 }
 async function submitAuth() {
   const d = $('#authDlg'), f = d.querySelector('#aForm'), err = d.querySelector('#aErr'), go = d.querySelector('#aGo'), m = d.dataset.mode;
-  const email = f.email.value.trim(), pw = f.password.value;
-  err.textContent = '';
+  const email = m === 'reset' ? d.dataset.email : f.email.value.trim(), pw = f.password.value;
+  err.textContent = ''; err.className = 'err';
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return (err.textContent = t('eEmail'));
+  if (m === 'forgot') {
+    go.disabled = true;
+    try { const r = await api('/api/password/forgot', { method: 'POST', body: { email, lang } });
+      if (r.ok) { err.className = 'ok'; err.textContent = t('forgotSent'); } else err.textContent = t(r.status === 429 ? 'eLocked' : r.status === 503 ? 'noMail' : 'eEmail');
+    } catch (e) { err.textContent = t('eNet'); } finally { go.disabled = false; } return;
+  }
   if (pw.length < 8) return (err.textContent = t('ePass'));
-  if (m === 'register' && pw !== f.password2.value) return (err.textContent = t('ePass2'));
+  if ((m === 'register' || m === 'reset') && pw !== f.password2.value) return (err.textContent = t('ePass2'));
   go.disabled = true; const lbl = go.textContent; go.textContent = t('working');
   try {
+    if (m === 'reset') {
+      const key = await pbkdfKey(email, pw), r = await api('/api/password/reset', { method: 'POST', body: { t: d.dataset.token, key } });
+      if (!r.ok) { err.textContent = t('eResetLink'); return; }
+      ME = r.user; d.close(); location.href = '/campaigns'; return;
+    }
     const key = await pbkdfKey(email, pw);
     const r = await api(m === 'register' ? '/api/register' : '/api/login', { method: 'POST', body: { email, key, name: f.name.value.trim(), lang } });
     if (!r.ok) { err.textContent = t({ exists: 'eExists', locked: 'eLocked', email: 'eEmail', 'oauth-only': 'eOauthOnly' }[r.error] || 'eBad'); return; }

@@ -37,7 +37,7 @@
 <footer><div class="wrap"><p data-t="footer"></p><div><a href="/privacy" data-t="privacy"></a> · <a href="/licenses" data-t="licenses"></a></div></div></footer>
 
 <script type="module">
-import { initHeader, loadMe, openAuth, api, t, esc, lang, $, toast, pbkdfKey } from '/assets/site.js';
+import { initHeader, loadMe, openAuth, api, t, esc, lang, $, toast, pbkdfKey, providers } from '/assets/site.js';
 initHeader();
 let me = await loadMe();
 if (!me) { $('#need').hidden = false; $('#bLogin').onclick = () => openAuth('login', '/campaigns'); openAuth('login', '/campaigns'); }
@@ -56,8 +56,14 @@ async function list() {
     el.querySelector('[data-a=del]').onclick = async () => { if (confirm(t('delQ', name))) { await api('/api/campaigns/' + id, { method: 'DELETE' }); list(); } };
   });
 }
+async function verifyBanner() {
+  if (me.verified || !me.hasPw) return; const pv = await providers(); if (!pv.mail) return;
+  const b = document.createElement('div'); b.className = 'banner'; b.id = 'vBanner';
+  b.innerHTML = `<span>${esc(t('verifyBanner', me.email))}</span><button id="bResend">${esc(t('resend'))}</button>`; $('#main').prepend(b);
+  $('#bResend').onclick = async () => { const r = await api('/api/verify/send', { method: 'POST' }); toast(t(r.ok ? 'resent' : r.status === 429 ? 'eLocked' : 'noMail')); };
+}
 function start() {
-  $('#main').hidden = false; list(); document.addEventListener('langchange', list);
+  $('#main').hidden = false; verifyBanner(); list(); document.addEventListener('langchange', list);
   $('#newF').onsubmit = async (e) => { e.preventDefault(); const n = $('#newName').value.trim(); if (!n) return;
     const r = await api('/api/campaigns', { method: 'POST', body: { name: n } }); if (!r.ok) return toast(t(r.error === 'limit' ? 'limit' : 'eNet'));
     $('#newName').value = ''; list(); };

@@ -2,6 +2,7 @@
    deps: { acc: obiekt z metodami AccountsCore (RPC do Durable Object albo zwykła instancja),
            camp(id): { fetch(Request) } — magazyn danych jednej kampanii,
            now(): ms } */
+import { mailOn, sendMail } from './mail.js';
 export const COOKIE = 'gv_s';
 const JSONH = { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' };
 export const json = (o, status = 200, extra = {}) => new Response(JSON.stringify(o), { status, headers: { ...JSONH, ...extra } });
@@ -50,12 +51,34 @@ export async function handleApi(req, env, deps) {
   if (m !== 'GET' && m !== 'HEAD' && !p.includes('/callback') && !sameOrigin(req, url)) return json({ error: 'origin' }, 403);
   const sessionCookie = (tok) => setCookie(COOKIE, tok, 30 * 86400, secure);
 
-  if (p === '/api/auth/providers') return json({ providers: Object.keys(PROVIDERS).filter((k) => PROVIDERS[k].id(env) && PROVIDERS[k].secret(env)) });
+  const mailing = mailOn(env) || !!deps.mail;
+  if (p === '/api/auth/providers') return json({ providers: Object.keys(PROVIDERS).filter((k) => PROVIDERS[k].id(env) && PROVIDERS[k].secret(env)), mail: mailing });
+  const mailVerify = async (userId) => { if (!mailing) return false; const r = await deps.acc.startVerify(userId); if (!r.token) return false;
+    return sendMail(env, deps, r.user.email, 'verify', { lang: r.user.lang, name: r.user.name, link: url.origin + '/api/verify?t=' + encodeURIComponent(r.token) }); };
+
+  /* --- potwierdzenie adresu i reset hasła (linki z maili) --- */
+  if (p === '/api/verify' && m === 'GET') {
+    const r = await deps.acc.verifyEmail(url.searchParams.get('t'));
+    return new Response(null, { status: 302, headers: { Location: r.error ? '/?verified=0' : '/campaigns?verified=1', 'cache-control': 'no-store' } });
+  }
+  if (p === '/api/password/forgot' && m === 'POST') {
+    if (!mailing) return json({ error: 'nomail' }, 503);
+    const b = await body(req); const r = await deps.acc.forgot({ email: b.email, ip });
+    if (r.error) return json({ error: r.error }, r.error === 'locked' ? 429 : 400);
+    if (r.token) await sendMail(env, deps, r.user.email, 'reset', { lang: b.lang || r.user.lang, name: r.user.name, link: url.origin + '/?reset=' + encodeURIComponent(r.token) });
+    return json({ ok: true });
+  }
+  if (p === '/api/password/reset') {
+    if (m === 'GET') { const r = await deps.acc.resetInfo(url.searchParams.get('t')); return json(r, r.error ? 400 : 200); }
+    if (m === 'POST') { const b = await body(req); const r = await deps.acc.resetPassword(b.t, b.key);
+      if (r.error) return json({ error: r.error }, 400); return json({ user: r.user }, 200, { 'Set-Cookie': sessionCookie(r.token) }); }
+  }
 
   if (p === '/api/register' && m === 'POST') {
     const b = await body(req); const r = await deps.acc.register({ email: b.email, name: b.name, key: b.key, lang: b.lang });
     if (r.error) return json({ error: r.error }, r.error === 'exists' ? 409 : 400);
-    return json({ user: r.user }, 200, { 'Set-Cookie': sessionCookie(r.token) });
+    const sent = await mailVerify(r.user.id).catch(() => false);
+    return json({ user: r.user, verifySent: sent }, 200, { 'Set-Cookie': sessionCookie(r.token) });
   }
   if (p === '/api/login' && m === 'POST') {
     const b = await body(req); const r = await deps.acc.login({ email: b.email, key: b.key, ip });
@@ -100,6 +123,12 @@ export async function handleApi(req, env, deps) {
   if (!user) return json({ error: 'login' }, 401);
 
   if (p === '/api/me' && m === 'PATCH') { const b = await body(req); return json(await deps.acc.setProfile(user.id, b)); }
+  if (p === '/api/verify/send' && m === 'POST') {
+    if (!mailing) return json({ error: 'nomail' }, 503); if (user.verified) return json({ ok: true, already: true });
+    const r = await deps.acc.startVerify(user.id); if (r.error) return json({ error: r.error }, r.error === 'locked' ? 429 : 400);
+    const ok = await sendMail(env, deps, r.user.email, 'verify', { lang: r.user.lang, name: r.user.name, link: url.origin + '/api/verify?t=' + encodeURIComponent(r.token) });
+    return json(ok ? { ok: true } : { error: 'send' }, ok ? 200 : 502);
+  }
   if (p === '/api/password' && m === 'POST') { const b = await body(req); const r = await deps.acc.changePassword(user.id, b); return json(r, r.error ? 400 : 200); }
 
   if (p === '/api/account' && m === 'DELETE') {
