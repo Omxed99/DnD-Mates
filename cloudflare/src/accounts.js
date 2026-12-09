@@ -37,16 +37,54 @@ export class AccountsCore {
     sql.exec(`CREATE TABLE IF NOT EXISTS fails(k TEXT PRIMARY KEY, n INTEGER, since INTEGER)`);
     /* v2: ustawienia gracza przy koncie (motyw, głośność, ikony…) */
     try { sql.exec(`ALTER TABLE users ADD COLUMN prefs TEXT`); } catch (e) { /* kolumna już jest */ }
+    /* v3: potwierdzony e-mail + jednorazowe linki z maili (potwierdzenie adresu, reset hasła) */
+    /* konta sprzed tej zmiany nie miały jak potwierdzić adresu — traktujemy je jako potwierdzone (jednorazowo, przy dodaniu kolumny) */
+    try { sql.exec(`ALTER TABLE users ADD COLUMN verified INTEGER`); sql.exec(`UPDATE users SET verified=1 WHERE email NOT LIKE '%@oauth.invalid'`); } catch (e) { /* kolumna już jest */ }
+    sql.exec(`CREATE TABLE IF NOT EXISTS tokens(h TEXT PRIMARY KEY, user_id TEXT, kind TEXT, expires INTEGER)`);
+    /* konta z Discorda/Google (bez hasła, prawdziwy e-mail) mają adres potwierdzony przez dostawcę */
+    sql.exec(`UPDATE users SET verified=1 WHERE verified IS NULL AND pw IS NULL AND email NOT LIKE '%@oauth.invalid'`);
   }
   row(q, ...p) { const a = this.sql.exec(q, ...p).toArray(); return a[0] || null; }
   rows(q, ...p) { return this.sql.exec(q, ...p).toArray(); }
-  pub(u) { return u ? { id: u.id, email: u.email, name: u.name, lang: u.lang || null, prefs: parsePrefs(u.prefs) } : null; }
+  pub(u) { return u ? { id: u.id, email: u.email, name: u.name, lang: u.lang || null, prefs: parsePrefs(u.prefs), verified: !!u.verified, hasPw: !!u.pw } : null; }
 
   /* --- limit prób logowania --- */
   locked(k) { const r = this.row(`SELECT n, since FROM fails WHERE k=?`, k); return !!(r && r.n >= FAIL_MAX && this.now() - r.since < FAIL_WIN); }
   fail(k) { const r = this.row(`SELECT n, since FROM fails WHERE k=?`, k); const t = this.now();
     if (!r || t - r.since >= FAIL_WIN) this.sql.exec(`INSERT OR REPLACE INTO fails(k, n, since) VALUES(?, 1, ?)`, k, t);
     else this.sql.exec(`UPDATE fails SET n=n+1 WHERE k=?`, k); }
+  /* ogólny licznik: true = przekroczono max zdarzeń w oknie win (ms); każde wywołanie liczy się jako zdarzenie */
+  overLimit(k, max, win) { const r = this.row(`SELECT n, since FROM fails WHERE k=?`, k), t = this.now();
+    if (!r || t - r.since >= win) { this.sql.exec(`INSERT OR REPLACE INTO fails(k, n, since) VALUES(?, 1, ?)`, k, t); return false; }
+    if (r.n >= max) return true; this.sql.exec(`UPDATE fails SET n=n+1 WHERE k=?`, k); return false; }
+
+  /* --- jednorazowe linki z maili --- */
+  async mailToken(userId, kind, ttl) { const tok = tokenRnd(); this.sql.exec(`DELETE FROM tokens WHERE user_id=? AND kind=?`, userId, kind);
+    this.sql.exec(`DELETE FROM tokens WHERE expires < ?`, this.now());
+    this.sql.exec(`INSERT INTO tokens(h, user_id, kind, expires) VALUES(?, ?, ?, ?)`, await sha256(tok), userId, kind, this.now() + ttl); return tok; }
+  async peekToken(tok, kind) { if (!tok || String(tok).length > 100) return null; const r = this.row(`SELECT * FROM tokens WHERE h=? AND kind=?`, await sha256(String(tok)), kind);
+    return r && r.expires >= this.now() ? r : null; }
+  /* link potwierdzający: tylko konto z hasłem i niepotwierdzonym adresem; najwyżej 5 maili na godzinę */
+  async startVerify(userId) { const u = this.row(`SELECT * FROM users WHERE id=?`, userId);
+    if (!u || u.verified || u.email.endsWith('@oauth.invalid')) return { error: 'nothing' };
+    if (this.overLimit('mv:' + userId, 5, 3600e3)) return { error: 'locked' };
+    return { user: this.pub(u), token: await this.mailToken(userId, 'verify', 2 * DAY) }; }
+  async verifyEmail(tok) { const r = await this.peekToken(tok, 'verify'); if (!r) return { error: 'token' };
+    this.sql.exec(`UPDATE users SET verified=1 WHERE id=?`, r.user_id); this.sql.exec(`DELETE FROM tokens WHERE h=?`, r.h);
+    return { user: this.pub(this.row(`SELECT * FROM users WHERE id=?`, r.user_id)) }; }
+  /* „nie pamiętam hasła”: odpowiedź taka sama, czy konto istnieje, czy nie; limity na adres i na IP */
+  async forgot({ email, ip }) { email = cleanEmail(email); if (!EMAIL_RE.test(email)) return { error: 'email' };
+    if (this.overLimit('mf:' + email, 3, 3600e3) || this.overLimit('mfi:' + (ip || '?'), 10, 3600e3)) return { error: 'locked' };
+    const u = this.row(`SELECT * FROM users WHERE email=?`, email); if (!u || u.email.endsWith('@oauth.invalid')) return { ok: true };
+    return { ok: true, user: this.pub(u), token: await this.mailToken(u.id, 'reset', 3600e3) }; }
+  async resetInfo(tok) { const r = await this.peekToken(tok, 'reset'); if (!r) return { error: 'token' };
+    const u = this.row(`SELECT email FROM users WHERE id=?`, r.user_id); return u ? { email: u.email } : { error: 'token' }; }
+  async resetPassword(tok, key) { const r = await this.peekToken(tok, 'reset'); if (!r) return { error: 'token' };
+    if (!/^[0-9a-f]{64}$/.test(String(key || ''))) return { error: 'key' };
+    const u = this.row(`SELECT * FROM users WHERE id=?`, r.user_id); if (!u) return { error: 'token' };
+    const salt = rnd(16); this.sql.exec(`UPDATE users SET pw=?, salt=?, verified=1 WHERE id=?`, await sha256(salt + key), salt, u.id);
+    this.sql.exec(`DELETE FROM sessions WHERE user_id=?`, u.id); this.sql.exec(`DELETE FROM tokens WHERE user_id=? AND kind='reset'`, u.id); this.sql.exec(`DELETE FROM fails WHERE k=?`, 'e:' + u.email);
+    return { user: this.pub(this.row(`SELECT * FROM users WHERE id=?`, u.id)), token: await this.newSession(u.id) }; }
 
   /* --- sesje --- */
   async newSession(userId) { const tok = tokenRnd(), t = this.now();
@@ -66,7 +104,7 @@ export class AccountsCore {
     if (!/^[0-9a-f]{64}$/.test(String(key || ''))) return { error: 'key' };
     if (this.row(`SELECT id FROM users WHERE email=?`, email)) return { error: 'exists' };
     const id = 'u' + rnd(9), salt = rnd(16);
-    this.sql.exec(`INSERT INTO users(id, email, name, pw, salt, created, lang) VALUES(?, ?, ?, ?, ?, ?, ?)`, id, email, name, await sha256(salt + key), salt, this.now(), lang === 'en' ? 'en' : 'pl');
+    this.sql.exec(`INSERT INTO users(id, email, name, pw, salt, created, lang, verified) VALUES(?, ?, ?, ?, ?, ?, ?, 0)`, id, email, name, await sha256(salt + key), salt, this.now(), lang === 'en' ? 'en' : 'pl');
     return { user: this.pub(this.row(`SELECT * FROM users WHERE id=?`, id)), token: await this.newSession(id) };
   }
   async login({ email, key, ip }) {
@@ -97,12 +135,16 @@ export class AccountsCore {
     let id = (this.row(`SELECT user_id FROM idents WHERE provider=? AND pid=?`, provider, pid) || {}).user_id;
     if (!id) {
       email = cleanEmail(email);
-      const ex = email && emailVerified ? this.row(`SELECT id FROM users WHERE email=?`, email) : null;
-      if (ex) id = ex.id;
-      else {
+      const ex = email && emailVerified ? this.row(`SELECT id, verified FROM users WHERE email=?`, email) : null;
+      if (ex) {
+        id = ex.id;
+        /* konto z tym adresem nie było potwierdzone: ktoś mógł je założyć na cudzy e-mail.
+           Właściciel potwierdzonej skrzynki przejmuje je — hasło i sesje zakładającego przestają działać. */
+        if (!ex.verified) { this.sql.exec(`UPDATE users SET pw=NULL, salt=NULL, verified=1 WHERE id=?`, id); this.sql.exec(`DELETE FROM sessions WHERE user_id=?`, id); this.sql.exec(`DELETE FROM tokens WHERE user_id=?`, id); }
+      } else {
         id = 'u' + rnd(9);
-        const em = email && emailVerified && EMAIL_RE.test(email) ? email : `${provider}-${pid}@oauth.invalid`;
-        this.sql.exec(`INSERT INTO users(id, email, name, pw, salt, created, lang) VALUES(?, ?, ?, NULL, NULL, ?, 'pl')`, id, em, cleanName(name) || provider + ' ' + pid.slice(-4), this.now());
+        const ok = email && emailVerified && EMAIL_RE.test(email), em = ok ? email : `${provider}-${pid}@oauth.invalid`;
+        this.sql.exec(`INSERT INTO users(id, email, name, pw, salt, created, lang, verified) VALUES(?, ?, ?, NULL, NULL, ?, 'pl', ?)`, id, em, cleanName(name) || provider + ' ' + pid.slice(-4), this.now(), ok ? 1 : 0);
       }
       this.sql.exec(`INSERT OR REPLACE INTO idents(provider, pid, user_id) VALUES(?, ?, ?)`, provider, pid, id);
     }
@@ -112,7 +154,7 @@ export class AccountsCore {
   /* usunięcie konta: zwraca listę kampanii, których dane trzeba jeszcze wyczyścić */
   deleteUser(userId) {
     const ids = this.rows(`SELECT id FROM campaigns WHERE owner=?`, userId).map((r) => r.id);
-    for (const q of [`DELETE FROM campaigns WHERE owner=?`, `DELETE FROM sessions WHERE user_id=?`, `DELETE FROM idents WHERE user_id=?`, `DELETE FROM users WHERE id=?`]) this.sql.exec(q, userId);
+    for (const q of [`DELETE FROM campaigns WHERE owner=?`, `DELETE FROM sessions WHERE user_id=?`, `DELETE FROM idents WHERE user_id=?`, `DELETE FROM tokens WHERE user_id=?`, `DELETE FROM users WHERE id=?`]) this.sql.exec(q, userId);
     return { ok: true, campaigns: ids };
   }
 

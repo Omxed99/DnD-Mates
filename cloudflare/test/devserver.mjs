@@ -1,6 +1,7 @@
 /* Lokalny serwer testowy: ten sam kod tras co na Cloudflare, ale z SQLite z Node zamiast Durable Objects.
    Uruchomienie:  node test/devserver.mjs [port]   (najpierw: npm run prepare-site)
-   Połączenia WebSocket pokojów nie są tu obsługiwane — stół działa wtedy przez PeerJS. */
+   Połączenia WebSocket pokojów nie są tu obsługiwane — stół działa wtedy przez PeerJS.
+   Maile (potwierdzenie adresu, reset hasła) nie wychodzą — podgląd: http://localhost:8787/__mail */
 import http from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import { DatabaseSync } from 'node:sqlite';
@@ -32,8 +33,11 @@ export function assetsFrom(dir) {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const port = +process.argv[2] || 8787, pub = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../public');
   const env = { ASSETS: assetsFrom(pub), DISCORD_CLIENT_ID: process.env.DISCORD_CLIENT_ID, DISCORD_CLIENT_SECRET: process.env.DISCORD_CLIENT_SECRET };
-  const deps = makeLocal();
+  const deps = makeLocal(), mails = [];
+  /* maile nie wychodzą: trafiają do skrzynki testowej pod /__mail (tylko lokalnie) */
+  deps.mail = async (m) => { mails.push(m); console.log('[mail]', m.kind, '→', m.to, m.link); };
   http.createServer(async (rq, rs) => {
+    if (rq.url === '/__mail') { rs.writeHead(200, { 'content-type': 'application/json' }); rs.end(JSON.stringify(mails)); return; }
     const chunks = []; for await (const c of rq) chunks.push(c);
     const req = new Request(`http://localhost:${port}${rq.url}`, { method: rq.method, headers: rq.headers, body: ['GET', 'HEAD'].includes(rq.method) ? undefined : Buffer.concat(chunks) });
     try { const r = await route(req, env, deps); const h = {}; r.headers.forEach((v, k) => { if (k !== 'set-cookie') h[k] = v; });

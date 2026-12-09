@@ -57,6 +57,11 @@ export class Accounts extends DurableObject {
   deleteCampaign(o, id) { return this.core.deleteCampaign(o, id); }
   touchCampaign(id, s) { return this.core.touchCampaign(id, s); }
   deleteUser(u) { return this.core.deleteUser(u); }
+  startVerify(u) { return this.core.startVerify(u); }
+  verifyEmail(t) { return this.core.verifyEmail(t); }
+  forgot(a) { return this.core.forgot(a); }
+  resetInfo(t) { return this.core.resetInfo(t); }
+  resetPassword(t, k) { return this.core.resetPassword(t, k); }
 }
 
 /* Dane jednej kampanii (stan gry bez treści paczek). */
