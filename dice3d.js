@@ -4,8 +4,8 @@ import * as C from 'https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es
 
 const step = 1 / 120, limit = 480, tau = 2 * Math.PI;
 // Strojenie wyglądu i rzutu (rozmiar kości, odbicia, celowanie w środek, jasność).
-const TUNE = {view:15, viewPer:4.6, rest:.45, height:3.4, up:1.2, aim:2.6, shift:.12, speed0:2, speedK:1.05,
-  slide:.8, spin:.95, g:44, sleep:.8, exposure:.92, env:.62, key:2.5, fill:.95};
+const TUNE = {view:17, viewPer:5, rest:.45, height:3.4, up:1.2, aim:2.6, shift:.12, speed0:2, speedK:1.05,
+  slide:.8, spin:.95, g:44, sleep:.8, exposure:.82, env:.5, key:2.1, fill:.8};
 const sides = [4, 6, 8, 10, 12, 20, 100];
 const themes = {
   ivory: ['#e7d4ae', '#fdf4d7', '#302018', .28, .02, 0],
@@ -462,8 +462,8 @@ function makeEngine() {
   if (!gl) return false;
   const renderer=new T.WebGLRenderer({canvas, context:gl, alpha:true,antialias:true});
   const host=document.createElement('div');
-  host.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:39;display:none;isolation:isolate';
-  canvas.style.cssText='position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:39';
+  host.style.cssText='position:fixed;left:0;top:0;width:100%;height:100%;overflow:hidden;pointer-events:none;z-index:39;display:none;isolation:isolate';
+  canvas.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none';
   host.append(canvas); document.body.append(host);
   const scene=new T.Scene(), resources=[];
   engine={canvas, renderer, host, scene, resources, geometries:new Map(), materials:new Map()};
@@ -534,13 +534,22 @@ function buildTray(r,edges) {
     r.root.add(rail); r.owned.push(g);
   }
 }
+// Obszar rzutu: prostokąt na ekranie (opts.area — obiekt albo funkcja zwracająca getBoundingClientRect), domyślnie całe okno.
+let AREA={x:0,y:0,w:innerWidth,h:innerHeight}, areaSrc=null;
+function measure() {
+  let a=null;
+  try { a=typeof areaSrc==='function'?areaSrc():areaSrc; } catch { a=null; }
+  AREA=a && a.width>60 && a.height>60 ? {x:a.left,y:a.top,w:a.width,h:a.height} : {x:0,y:0,w:innerWidth,h:innerHeight};
+  if (engine) Object.assign(engine.host.style,{left:AREA.x+'px',top:AREA.y+'px',width:AREA.w+'px',height:AREA.h+'px'});
+}
 function resize() {
   if (!engine) return;
+  measure();
   const {renderer}=engine;
   renderer.setPixelRatio(Math.min(2,window.devicePixelRatio || 1));
-  renderer.setSize(innerWidth,innerHeight,false);
+  renderer.setSize(AREA.w,AREA.h,false);
   if (!current) return;
-  const r=current, aspect=innerWidth/Math.max(1,innerHeight);
+  const r=current, aspect=AREA.w/Math.max(1,AREA.h);
   // Przy zmianie proporcji zachowujemy w kadrze cały obszar pierwotnego rzutu.
   r.camera.aspect=aspect;
   r.camera.position.copy(r.eye).multiplyScalar(Math.max(1,r.aspect/aspect));
@@ -556,7 +565,7 @@ function tag(ui,text) {
 }
 function makeRoll(plan,camera,sim,opts,resolve) {
   const e=engine, root=new T.Group(), ui=document.createElement('div');
-  ui.style.cssText='position:fixed;inset:0;z-index:40;opacity:0;pointer-events:none';
+  ui.style.cssText='position:absolute;inset:0;z-index:1;opacity:0;pointer-events:none';
   const r={...plan,camera,sim,opts,root,ui,resolve,owned:[],items:[],frame:0,reveal:0,
     eye:camera.position.clone(),aspect:camera.aspect,impact:0,lastImpact:-Infinity,done:false};
   current=r;
@@ -652,8 +661,8 @@ function draw(r,frame,reveal) {
     highlight.visible=reveal>0;
     if(reveal>0) {
       projected.copy(mesh.position); projected.y+=1.38; projected.project(r.camera);
-      const x=Math.max(16,Math.min(innerWidth-16,(projected.x+1)*innerWidth/2));
-      const y=Math.max(12,Math.min(innerHeight-12,(1-projected.y)*innerHeight/2));
+      const x=Math.max(16,Math.min(AREA.w-16,(projected.x+1)*AREA.w/2));
+      const y=Math.max(12,Math.min(AREA.h-12,(1-projected.y)*AREA.h/2));
       label.style.transform='translate('+x+'px,'+y+'px) translate(-50%,-100%)';
       if(item.isLow) label.style.background='rgba(93,26,34,'+(.65+.25*Math.sin(reveal*Math.PI))+')';
       middle.add(mesh.position);
@@ -661,8 +670,8 @@ function draw(r,frame,reveal) {
   }
   if(r.caption && reveal>0) {
     middle.divideScalar(r.items.length); middle.y-=1.3; middle.project(r.camera);
-    const width=r.caption.offsetWidth, x=Math.max(width/2,Math.min(innerWidth-width/2,(middle.x+1)*innerWidth/2));
-    r.caption.style.transform='translate('+x+'px,'+Math.min(innerHeight-28,(1-middle.y)*innerHeight/2+12)+'px) translateX(-50%)';
+    const width=r.caption.offsetWidth, x=Math.max(width/2,Math.min(AREA.w-width/2,(middle.x+1)*AREA.w/2));
+    r.caption.style.transform='translate('+x+'px,'+Math.min(AREA.h-28,(1-middle.y)*AREA.h/2+12)+'px) translateX(-50%)';
   }
   if(r.stars) {
     r.stars.visible=reveal>0 && reveal<1;
@@ -719,7 +728,8 @@ async function roll(dice,opts={}) {
   if(opts.durationScale!==undefined && (!Number.isFinite(opts.durationScale) || opts.durationScale<0)) throw Error('Invalid duration scale');
   // Inicjalizacja jest synchroniczna, więc drugi rzut zawsze widzi poprzedni.
   if(lost || (!engine && !makeEngine())) throw Error('WebGL2 unavailable');
-  const camera=cameraFor(innerWidth/Math.max(1,innerHeight),plan.parts.length);
+  areaSrc=opts.area??null; resize();
+  const camera=cameraFor(AREA.w/Math.max(1,AREA.h),plan.parts.length);
   const sim=simulate(plan.parts,camera,opts,random);
   plan.percent=new Set(dice.flatMap((d,i)=>d.s===100?[i]:[]));
   return new Promise((resolve,reject)=>{
