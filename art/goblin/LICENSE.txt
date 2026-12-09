@@ -1,0 +1,3 @@
+Creature portraits made for GoblinVTT (https://goblinvtt.com).
+© GoblinVTT. All rights reserved.
+These images may be used only within GoblinVTT. They are not covered by the licenses of other files in this repository.

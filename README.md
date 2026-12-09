@@ -61,6 +61,8 @@ Ikony żetonów (folder `icons/`): game-icons.net, autorzy Lorc, Delapouite i in
 
 Ikony interfejsu: Lucide (https://lucide.dev), licencja ISC, © Lucide Contributors. Logo goblina (`icons/goblin/`) i tekstury drewna (generowane skryptem `tools/drewno.py`) są częścią projektu.
 
+Portrety potworów (folder `art/goblin/`) i grafiki kreatora map (folder `art/map/`): własne grafiki GoblinVTT, © GoblinVTT, wszelkie prawa zastrzeżone. Nie obejmują ich licencje pozostałych plików repozytorium; szczegóły w `art/goblin/LICENSE.txt`.
+
 Portrety potworów i postaci (folder `art/wesnoth/`): Battle for Wesnoth (https://www.wesnoth.org), autorzy z zespołu Wesnoth, licencja GNU GPL v2+ (nowsze prace także CC BY-SA 4.0). Obrazy zostały przycięte i zmniejszone; szczegóły w `art/wesnoth/LICENSE.txt`.
 
 Portrety potworów (folder `art/nichol/`): „The Free Monsters”, autor Justin Nichol (https://opengameart.org/content/the-free-monsters), licencja CC BY-SA 4.0. Usunięto tło, obrazy przycięto i zmniejszono; szczegóły w `art/nichol/LICENSE.txt`.
