@@ -48,7 +48,7 @@ export class Accounts extends DurableObject {
   logout(t) { return this.core.logout(t); }
   sessionUser(t) { return this.core.sessionUser(t); }
   oauthLogin(a) { return this.core.oauthLogin(a); }
-  changePassword(u, a) { return this.core.changePassword(u, a); }
+  changePassword(u, a, k) { return this.core.changePassword(u, a, k); }
   setProfile(u, a) { return this.core.setProfile(u, a); }
   campaigns(o) { return this.core.campaigns(o); }
   campaign(id) { return this.core.campaign(id); }

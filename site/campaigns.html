@@ -69,12 +69,13 @@ function start() {
     $('#newName').value = ''; list(); };
   const nf = $('#nameF'); nf.name.value = me.name || '';
   nf.onsubmit = async (e) => { e.preventDefault(); const r = await api('/api/me', { method: 'PATCH', body: { name: nf.name.value } }); if (r.user) { me = r.user; $('#nameOk').textContent = t('saved'); } };
-  const pf = $('#passF');
+  const pf = $('#passF'), oauthOnly = /@oauth\.invalid$/.test(me.email || '');
+  if (oauthOnly) pf.hidden = true; else if (!me.hasPw) pf.old.closest('label').hidden = true;
   pf.onsubmit = async (e) => { e.preventDefault(); const err = $('#passErr'); err.textContent = ''; err.className = 'err';
     if (pf.nw.value.length < 8) return (err.textContent = t('ePass'));
     const oldKey = pf.old.value ? await pbkdfKey(me.email, pf.old.value) : '', newKey = await pbkdfKey(me.email, pf.nw.value);
     const r = await api('/api/password', { method: 'POST', body: { oldKey, newKey } });
-    if (r.ok) { err.className = 'ok'; err.textContent = t('saved'); pf.reset(); } else err.textContent = t('eBad'); };
+    if (r.ok) { if (r.user) me = r.user; pf.old.closest('label').hidden = false; err.className = 'ok'; err.textContent = t('passChanged'); pf.reset(); } else err.textContent = t({ locked: 'eLocked', bad: 'eOldPass', 'oauth-only': 'eOauthOnly' }[r.error] || 'eNet'); };
   $('#bDelAcct').onclick = async () => { if (confirm(t('delAcctQ'))) { await api('/api/account', { method: 'DELETE' }); location.href = '/'; } };
 }
 </script>

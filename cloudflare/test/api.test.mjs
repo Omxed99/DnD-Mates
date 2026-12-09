@@ -94,6 +94,24 @@ assert.equal((await call('GET', '/api/oauth/google/start', undefined, 'e')).s, 4
 // open redirect
 r = await call('GET', '/api/oauth/discord/start?next=//evil.com', undefined, 'f'); const st4 = new URL(r.r.headers.get('Location')).searchParams.get('state');
 r = await call('GET', `/api/oauth/discord/callback?code=C&state=${st4}`, undefined, 'f'); assert.equal(r.r.headers.get('Location'), '/campaigns', 'brak przekierowania na obcą stronę');
+// zmiana hasła z poziomu konta
+{
+  const k1 = await pbkdfKey('pw@x.pl', 'stare haslo 1', 1000), k2 = await pbkdfKey('pw@x.pl', 'nowe haslo 2', 1000), k3 = await pbkdfKey('pw@x.pl', 'trzecie 333', 1000);
+  assert.equal((await call('POST', '/api/register', { email: 'pw@x.pl', key: k1 }, 'p1')).s, 200);
+  assert.equal((await call('POST', '/api/login', { email: 'pw@x.pl', key: k1 }, 'p2')).s, 200, 'drugie urządzenie');
+  assert.equal((await call('POST', '/api/password', { oldKey: k1, newKey: k2 }, 'nobody')).s, 401, 'bez logowania');
+  let q = await call('POST', '/api/password', { oldKey: k3, newKey: k2 }, 'p1'); assert.equal(q.s, 400); assert.equal(q.j.error, 'bad', 'złe obecne hasło');
+  assert.equal((await call('POST', '/api/password', { oldKey: k1, newKey: 'krotkie' }, 'p1')).j.error, 'key', 'surowe hasło odrzucone');
+  q = await call('POST', '/api/password', { oldKey: k1, newKey: k2 }, 'p1'); assert.equal(q.s, 200); assert.equal(q.j.ok, true); assert.equal(q.j.user.hasPw, true);
+  assert.equal((await call('GET', '/api/me', undefined, 'p1')).s, 200, 'bieżąca sesja zostaje');
+  assert.equal((await call('GET', '/api/me', undefined, 'p2')).s, 401, 'inne urządzenia wylogowane');
+  assert.equal((await call('POST', '/api/login', { email: 'pw@x.pl', key: k1 }, 'p3')).s, 401, 'stare hasło nie działa');
+  assert.equal((await call('POST', '/api/login', { email: 'pw@x.pl', key: k2 }, 'p3')).s, 200, 'nowe hasło działa');
+  for (let i = 0; i < 8; i++) await call('POST', '/api/password', { oldKey: k3, newKey: k1 }, 'p1');
+  q = await call('POST', '/api/password', { oldKey: k2, newKey: k1 }, 'p1'); assert.equal(q.s, 429, 'po 8 błędach blokada, nawet z dobrym hasłem');
+  now += 16 * 60e3; assert.equal((await call('POST', '/api/password', { oldKey: k2, newKey: k3 }, 'p1')).s, 200, 'po 15 min znów można');
+  q = await call('POST', '/api/password', { oldKey: '', newKey: k1 }, 'e'); assert.equal(q.s, 400); assert.equal(q.j.error, 'oauth-only', 'konto tylko z Discorda nie ustawia hasła bez e-maila');
+}
 // usunięcie konta
 r = await call('POST', '/api/campaigns', { name: 'Do usunięcia' }, 'b'); const c2 = r.j.campaign.id; await call('PUT', `/api/campaigns/${c2}/data`, '{"a":1}', 'b');
 assert.equal((await call('DELETE', '/api/account', undefined, 'b')).s, 200);
