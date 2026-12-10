@@ -2,6 +2,27 @@
  {
   "date": "2026-12-10",
   "pl": {
+   "title": "Kinowe animacje czarów",
+   "points": [
+    "106 czarów z SRD 5.2 ma nowe animacje na mapie: pociski, wybuchy, stożki, błyskawice, kolumny światła, portale, aureole leczenia i wiele więcej",
+    "Animacja ma rozmiar czaru: Fireball wypełnia dokładnie swoje koło 20 ft, stożek ma swoją długość, a pojedynczy cel jedno pole",
+    "Pudło leci obok celu, wiele pocisków (Magic Missile, Scorching Ray, Eldritch Blast) leci po kolei, a Chain Lightning przeskakuje do prawdziwych celów",
+    "Pozostałe czary mają dotychczasowe efekty; w 🎚 Ustawieniach można wrócić do klasycznych animacji"
+   ]
+  },
+  "en": {
+   "title": "Cinematic spell animations",
+   "points": [
+    "106 SRD 5.2 spells have new animations on the map: bolts, explosions, cones, lightning, pillars of light, portals, healing halos and more",
+    "Each animation matches the spell's size: Fireball fills exactly its 20-foot circle, a cone its length, a single target one square",
+    "Misses fly past the target, multi-shot spells (Magic Missile, Scorching Ray, Eldritch Blast) fire one by one, and Chain Lightning jumps to the real targets",
+    "Other spells keep the current effects; you can switch back to classic animations in 🎚 Settings"
+   ]
+  }
+ },
+ {
+  "date": "2026-12-10",
+  "pl": {
    "title": "Karta postaci pod ręką",
    "points": [
     "Przycisk „📜 Karta postaci” na górnym pasku i klawisz C; karta otwiera się w tym samym oknie, więc awans, listy wyboru i potwierdzenia są tam, gdzie karta (osobne okno dalej działa przyciskiem „Otwórz w oknie”)",
