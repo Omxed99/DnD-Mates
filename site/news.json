@@ -2,6 +2,27 @@
  {
   "date": "2026-12-10",
   "pl": {
+   "title": "Dźwięki czarów",
+   "points": [
+    "Czary mają nowe dźwięki w trzech warstwach: rzucenie przy rzucającym, lot pocisku i efekt w chwili trafienia animacji",
+    "49 dźwięków: ogień, mróz, burza, magia, światło, leczenie, nekromancja, natura i żywioły — każdy czar ma swój zestaw",
+    "Stereo według miejsca na mapie: wybuch po prawej stronie słychać po prawej",
+    "Magic Missile i Scorching Ray brzmią pocisk po pocisku, Chain Lightning iskrzy na każdym przeskoku"
+   ]
+  },
+  "en": {
+   "title": "Spell sounds",
+   "points": [
+    "Spells have new sounds in three layers: the cast at the caster, the projectile in flight and the effect at the moment the animation hits",
+    "49 sounds: fire, frost, storm, arcane, light, healing, necromancy, nature and the elements — every spell has its own set",
+    "Stereo by map position: an explosion on the right is heard on the right",
+    "Magic Missile and Scorching Ray sound shot by shot, Chain Lightning sparks on every jump"
+   ]
+  }
+ },
+ {
+  "date": "2026-12-10",
+  "pl": {
    "title": "Nowy pasek narzędzi, szablony obszaru, rysowanie i Tiny po 4 na polu",
    "points": [
     "Pasek po lewej ma ikony liniowe i skróty: wskaźnik (V), przesuwanie widoku (H), linijka (R), szablon obszaru (T), rysowanie (D), ping (P), wyśrodkowanie na postaci (F), cała mapa (Shift+F), powiększenie (+ / −, klik w procent = 100%)",
