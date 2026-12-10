@@ -2,6 +2,27 @@
  {
   "date": "2026-12-10",
   "pl": {
+   "title": "Starsze książki jako Legacy i większe okno paczek",
+   "points": [
+    "Przy imporcie folderu danych można dołożyć starsze książki i przygody (sprzed zasad 2024) — wybierasz je z listy, domyślnie nic nie jest zaznaczone",
+    "Ich zawartość jest oznaczona jako Legacy: przedmioty, featy, gatunki i podklasy mają „(Legacy)” w nazwie, paczki mają plakietkę, a karta czaru pokazuje źródło",
+    "Wpisy przedrukowane w 2024 są pomijane (wygrywa wersja 2024), starsze podklasy dostają cechy z poziomów 1–2 na 3. poziomie, starszych pochodzeń nie importujemy",
+    "Okno paczek jest dużo większe: źródła po lewej na całą wysokość, katalog po prawej"
+   ]
+  },
+  "en": {
+   "title": "Older books as Legacy and a bigger packs window",
+   "points": [
+    "When importing a data folder you can add older books and adventures (from before the 2024 rules) — pick them from a list; nothing is selected by default",
+    "Their content is marked Legacy: items, feats, species and subclasses get “(Legacy)” in the name, packs get a badge, and the spell card shows the source",
+    "Entries reprinted for 2024 are skipped (the 2024 version wins), older subclasses get their level 1–2 features at level 3, older backgrounds are not imported",
+    "The packs window is much bigger: sources on the left at full height, the catalog on the right"
+   ]
+  }
+ },
+ {
+  "date": "2026-12-10",
+  "pl": {
    "title": "Tylko zasady 2024",
    "points": [
     "Stół gra wyłącznie na zasadach 2024: import z folderu danych bierze tylko oficjalne publikacje wydawcy do 5e 2024 (podręczniki, dodatki i przygody z tej linii)",
