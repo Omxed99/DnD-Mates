@@ -4,13 +4,17 @@
   "pl": {
    "title": "Karta postaci pod ręką",
    "points": [
-    "Przycisk „📜 Karta postaci” na górnym pasku i klawisz C; karta otwiera się w tym samym oknie, więc awans, listy wyboru i potwierdzenia są tam, gdzie karta (osobne okno dalej działa przyciskiem „Otwórz w oknie”)"
+    "Przycisk „📜 Karta postaci” na górnym pasku i klawisz C; karta otwiera się w tym samym oknie, więc awans, listy wyboru i potwierdzenia są tam, gdzie karta (osobne okno dalej działa przyciskiem „Otwórz w oknie”)",
+    "Pełne opisy czarów na karcie: opis fabularny, opis zasad w akapitach, wyższe poziomy i komponenty; gracze dostają opisy wszystkich czarów ze swojej karty, także z paczek MG",
+    "Kreator: nowy wybór umiejętności — umiejętności z tła przyznane od razu, osobne sekcje dla klasy, wieloklasowości, gatunku i featu Skilled, ekspertyza tylko z posiadanych biegłości"
    ]
   },
   "en": {
    "title": "Character sheet at hand",
    "points": [
-    "“📜 Character sheet” button in the top bar and the C key; the sheet opens in the same window, so level up, choice lists and confirmations appear where the sheet is (a separate window still works with “Open in window”)"
+    "“📜 Character sheet” button in the top bar and the C key; the sheet opens in the same window, so level up, choice lists and confirmations appear where the sheet is (a separate window still works with “Open in window”)",
+    "Full spell descriptions on the sheet: flavour text, rules in paragraphs, higher levels and components; players get descriptions of every spell on their sheet, including the DM’s packs",
+    "Creator: new skill selection — background skills granted right away, separate sections for class, multiclass, species and the Skilled feat, Expertise only from skills you are proficient in"
    ]
   }
  },
