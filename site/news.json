@@ -2,6 +2,27 @@
  {
   "date": "2026-12-10",
   "pl": {
+   "title": "Nowy pasek narzędzi, szablony obszaru, rysowanie i Tiny po 4 na polu",
+   "points": [
+    "Pasek po lewej ma ikony liniowe i skróty: wskaźnik (V), przesuwanie widoku (H), linijka (R), szablon obszaru (T), rysowanie (D), ping (P), wyśrodkowanie na postaci (F), cała mapa (Shift+F), powiększenie (+ / −, klik w procent = 100%)",
+    "Szablony obszaru: koło, stożek, linia i sześcian, rozmiar co 5 ft; widzą je wszyscy, a etykieta pokazuje, ile istot jest w środku",
+    "Rysowanie po mapie: linie znikające (do pokazywania) albo trwałe, 6 kolorów, 3 grubości, gumka; gracze usuwają tylko swoje, MG może wyczyścić wszystko",
+    "Istoty Tiny: do czterech na jednym polu, każda w swojej ćwiartce; stado Tiny wystawia się po cztery na pole, teleport wpuszcza na pole z wolnym miejscem"
+   ]
+  },
+  "en": {
+   "title": "New toolbar, area templates, drawing and four Tiny per square",
+   "points": [
+    "The left toolbar has line icons and shortcuts: pointer (V), pan (H), ruler (R), area template (T), draw (D), ping (P), center on the character (F), whole map (Shift+F), zoom (+ / −, click the percentage for 100%)",
+    "Area templates: circle, cone, line and cube, sized in 5-ft steps; everyone sees them and the label shows how many creatures are inside",
+    "Drawing on the map: fading lines (for pointing things out) or lasting ones, 6 colors, 3 widths, an eraser; players remove only their own, the DM can clear everything",
+    "Tiny creatures: up to four per square, each in its own quarter; a group of Tiny is placed four per square, and teleporting allows a square with room left"
+   ]
+  }
+ },
+ {
+  "date": "2026-12-10",
+  "pl": {
    "title": "Starsze książki jako Legacy i większe okno paczek",
    "points": [
     "Przy imporcie folderu danych można dołożyć starsze książki i przygody (sprzed zasad 2024) — wybierasz je z listy, domyślnie nic nie jest zaznaczone",
