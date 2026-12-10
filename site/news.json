@@ -2,6 +2,25 @@
  {
   "date": "2026-12-10",
   "pl": {
+   "title": "Tylko zasady 2024",
+   "points": [
+    "Stół gra wyłącznie na zasadach 2024: import z folderu danych bierze tylko oficjalne publikacje wydawcy do 5e 2024 (podręczniki, dodatki i przygody z tej linii)",
+    "Konwersje starszych edycji, starsze przygody, materiały partnerów, homebrew i materiały testowe są pomijane, a czat wypisuje, co pominięto",
+    "Wcześniej zaimportowane książki spoza tej linii znikają same przy starcie; Twoje własne paczki zostają bez zmian"
+   ]
+  },
+  "en": {
+   "title": "2024 rules only",
+   "points": [
+    "The table plays on the 2024 rules only: importing a data folder takes just the publisher's official 5e 2024 publications (core books, supplements and adventures from that line)",
+    "Conversions of older editions, older adventures, partner content, homebrew and playtest material are skipped, and the chat lists what was skipped",
+    "Books imported earlier from outside this line are removed automatically on start; your own packs stay as they are"
+   ]
+  }
+ },
+ {
+  "date": "2026-12-10",
+  "pl": {
    "title": "Kinowe animacje czarów",
    "points": [
     "106 czarów z SRD 5.2 ma nowe animacje na mapie: pociski, wybuchy, stożki, błyskawice, kolumny światła, portale, aureole leczenia i wiele więcej",
