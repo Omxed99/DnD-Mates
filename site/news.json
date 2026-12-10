@@ -1,5 +1,20 @@
 [
  {
+  "date": "2026-12-10",
+  "pl": {
+   "title": "Karta postaci pod ręką",
+   "points": [
+    "Przycisk „📜 Karta postaci” na górnym pasku i klawisz C; karta otwiera się w tym samym oknie, więc awans, listy wyboru i potwierdzenia są tam, gdzie karta (osobne okno dalej działa przyciskiem „Otwórz w oknie”)"
+   ]
+  },
+  "en": {
+   "title": "Character sheet at hand",
+   "points": [
+    "“📜 Character sheet” button in the top bar and the C key; the sheet opens in the same window, so level up, choice lists and confirmations appear where the sheet is (a separate window still works with “Open in window”)"
+   ]
+  }
+ },
+ {
   "date": "2026-12-09",
   "pl": {
    "title": "Płynny ruch i nowe światło",
