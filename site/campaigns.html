@@ -29,6 +29,7 @@
         <form class="card stack" id="nameF"><label><span data-t="name"></span><input name="name" maxlength="40"></label><button data-t="saveName"></button><div class="ok" id="nameOk"></div></form>
         <form class="card stack" id="passF"><label><span data-t="oldPass"></span><input name="old" type="password" autocomplete="current-password"></label>
           <label><span data-t="newPass"></span><input name="nw" type="password" autocomplete="new-password" minlength="8"></label><button data-t="changePass"></button><div class="err" id="passErr"></div></form>
+        <div class="card stack" id="loginsC"><b data-t="logins"></b><div id="loginsL" class="stack"></div><p class="small" data-t="linkHint"></p></div>
       </div>
       <p style="margin-top:18px"><button class="danger" id="bDelAcct" data-t="delAcct"></button></p>
     </section>
@@ -62,6 +63,25 @@ async function verifyBanner() {
   b.innerHTML = `<span>${esc(t('verifyBanner', me.email))}</span><button id="bResend">${esc(t('resend'))}</button>`; $('#main').prepend(b);
   $('#bResend').onclick = async () => { const r = await api('/api/verify/send', { method: 'POST' }); toast(t(r.ok ? 'resent' : r.status === 429 ? 'eLocked' : 'noMail')); };
 }
+function pname(p) { return { discord: 'Discord', google: 'Google' }[p] || p; }
+async function logins() {
+  const [r, pv] = await Promise.all([api('/api/me'), providers()]); const lg = r.logins || { password: false, providers: [] }; const L = $('#loginsL'); L.innerHTML = '';
+  const row = (label, on, btn) => { const d = document.createElement('div'); d.className = 'row'; d.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:10px';
+    d.innerHTML = `<span>${esc(label)}</span>`; if (on) d.insertAdjacentHTML('beforeend', `<span class="ok">✓ ${esc(t('linked'))}</span>`); else if (btn) d.append(btn); L.append(d); };
+  if (lg.password || !/@oauth\.invalid$/.test(me.email || '')) row(t('loginMail'), lg.password, null);
+  for (const p of pv.list || []) { const b = document.createElement('button'); b.textContent = t('linkWith', pname(p));
+    b.onclick = () => { location.href = `/api/oauth/${p}/start?link=1&next=/campaigns`; }; row(pname(p), lg.providers.includes(p), b); }
+  $('#loginsC').hidden = !(pv.list || []).length;
+}
+function linkResult() {
+  const q = new URLSearchParams(location.search), ok = q.get('linked'), er = q.get('link_err'); if (!ok && !er) return;
+  const P = pname(ok || 'discord');
+  const k = 'link_' + String(er || '').replace(/[^a-z]/g, '_'), msg = ok ? (q.has('merged') ? t('linkMerged', P, q.get('merged')) : t('linkOk', P)) : (t(k, P) === k ? t('eNet') : t(k, P));
+  const b = document.createElement('div'); b.className = 'banner'; b.id = 'linkBanner'; b.innerHTML = `<span></span><button>OK</button>`; b.querySelector('span').textContent = msg;
+  if (er) b.style.borderColor = '#c0573f'; b.querySelector('button').onclick = () => b.remove(); $('#main').prepend(b);
+  if (q.has('merged')) list();
+  history.replaceState(null, '', '/campaigns');
+}
 function start() {
   $('#main').hidden = false; verifyBanner(); list(); document.addEventListener('langchange', list);
   $('#newF').onsubmit = async (e) => { e.preventDefault(); const n = $('#newName').value.trim(); if (!n) return;
@@ -76,6 +96,7 @@ function start() {
     const oldKey = pf.old.value ? await pbkdfKey(me.email, pf.old.value) : '', newKey = await pbkdfKey(me.email, pf.nw.value);
     const r = await api('/api/password', { method: 'POST', body: { oldKey, newKey } });
     if (r.ok) { if (r.user) me = r.user; pf.old.closest('label').hidden = false; err.className = 'ok'; err.textContent = t('passChanged'); pf.reset(); } else err.textContent = t({ locked: 'eLocked', bad: 'eOldPass', 'oauth-only': 'eOauthOnly' }[r.error] || 'eNet'); };
+  logins(); linkResult();
   $('#bDelAcct').onclick = async () => { if (confirm(t('delAcctQ'))) { await api('/api/account', { method: 'DELETE' }); location.href = '/'; } };
 }
 </script>

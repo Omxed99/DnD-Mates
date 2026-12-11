@@ -24,15 +24,18 @@ export class Room extends DurableObject {
   async fetch(req) {
     const url = new URL(req.url);
     const host = req.headers.get('X-Dm-Host') === '1', uid = req.headers.get('X-Dm-User') || '';
+    /* pokój założony na koncie, które potem zostało scalone z obecnym, dalej należy do tego MG */
+    const alias = (req.headers.get('X-Dm-Alias') || '').split(',').filter(Boolean);
+    const ownerOf = async () => { let o = await this.ctx.storage.get('owner'); if (host && o && o !== uid && alias.includes(o)) { await this.ctx.storage.put('owner', uid); o = uid; } return o; };
     /* MG pyta, czy może otworzyć ten pokój (gdy połączenie zostało odrzucone): {owned, mine} — bez ujawniania, kto jest właścicielem */
     if (host && url.searchParams.get('check') === '1' && req.headers.get('Upgrade') !== 'websocket') {
-      const owner = await this.ctx.storage.get('owner');
+      const owner = await ownerOf();
       return new Response(JSON.stringify({ owned: !!owner, mine: !owner || owner === uid }), { headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
     }
     if (req.headers.get('Upgrade') !== 'websocket') return new Response('Expected WebSocket', { status: 426 });
     if (host) {
       /* pokój należy do MG, który otworzył go pierwszy — inny zalogowany użytkownik nie przejmie stołu */
-      const owner = await this.ctx.storage.get('owner');
+      const owner = await ownerOf();
       if (owner && owner !== uid) return new Response('Room owned by another DM', { status: 403 });
       if (!owner) await this.ctx.storage.put('owner', uid);
     }
@@ -53,6 +56,9 @@ export class Accounts extends DurableObject {
   logout(t) { return this.core.logout(t); }
   sessionUser(t) { return this.core.sessionUser(t); }
   oauthLogin(a) { return this.core.oauthLogin(a); }
+  linkOAuth(u, a) { return this.core.linkOAuth(u, a); }
+  logins(u) { return this.core.logins(u); }
+  aliasesOf(u) { return this.core.aliasesOf(u); }
   changePassword(u, a, k) { return this.core.changePassword(u, a, k); }
   setProfile(u, a) { return this.core.setProfile(u, a); }
   campaigns(o) { return this.core.campaigns(o); }
