@@ -22,9 +22,14 @@ export class Room extends DurableObject {
     this.ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('{"t":"ping"}', '{"t":"pong"}'));
   }
   async fetch(req) {
-    if (req.headers.get('Upgrade') !== 'websocket') return new Response('Expected WebSocket', { status: 426 });
     const url = new URL(req.url);
     const host = req.headers.get('X-Dm-Host') === '1', uid = req.headers.get('X-Dm-User') || '';
+    /* MG pyta, czy może otworzyć ten pokój (gdy połączenie zostało odrzucone): {owned, mine} — bez ujawniania, kto jest właścicielem */
+    if (host && url.searchParams.get('check') === '1' && req.headers.get('Upgrade') !== 'websocket') {
+      const owner = await this.ctx.storage.get('owner');
+      return new Response(JSON.stringify({ owned: !!owner, mine: !owner || owner === uid }), { headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
+    }
+    if (req.headers.get('Upgrade') !== 'websocket') return new Response('Expected WebSocket', { status: 426 });
     if (host) {
       /* pokój należy do MG, który otworzył go pierwszy — inny zalogowany użytkownik nie przejmie stołu */
       const owner = await this.ctx.storage.get('owner');
