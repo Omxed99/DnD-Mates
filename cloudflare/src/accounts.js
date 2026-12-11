@@ -41,6 +41,8 @@ export class AccountsCore {
     /* konta sprzed tej zmiany nie miały jak potwierdzić adresu — traktujemy je jako potwierdzone (jednorazowo, przy dodaniu kolumny) */
     try { sql.exec(`ALTER TABLE users ADD COLUMN verified INTEGER`); sql.exec(`UPDATE users SET verified=1 WHERE email NOT LIKE '%@oauth.invalid'`); } catch (e) { /* kolumna już jest */ }
     sql.exec(`CREATE TABLE IF NOT EXISTS tokens(h TEXT PRIMARY KEY, user_id TEXT, kind TEXT, expires INTEGER)`);
+    /* v4: konta scalone przy łączeniu logowań — stary identyfikator wskazuje na nowy (pokoje zapisane na starym koncie dalej należą do MG) */
+    sql.exec(`CREATE TABLE IF NOT EXISTS aliases(old_id TEXT PRIMARY KEY, new_id TEXT)`);
     /* konta z Discorda/Google (bez hasła, prawdziwy e-mail) mają adres potwierdzony przez dostawcę */
     sql.exec(`UPDATE users SET verified=1 WHERE verified IS NULL AND pw IS NULL AND email NOT LIKE '%@oauth.invalid'`);
   }
@@ -156,10 +158,38 @@ export class AccountsCore {
     return { user: this.pub(this.row(`SELECT * FROM users WHERE id=?`, id)), token: await this.newSession(id) };
   }
 
+  /* --- łączenie logowań z kontem zalogowanego użytkownika --- */
+  logins(userId) {
+    const u = this.row(`SELECT pw FROM users WHERE id=?`, userId);
+    return { password: !!(u && u.pw), providers: this.rows(`SELECT DISTINCT provider FROM idents WHERE user_id=?`, userId).map((r) => r.provider) };
+  }
+  aliasesOf(userId) { return this.rows(`SELECT old_id FROM aliases WHERE new_id=?`, userId).map((r) => r.old_id); }
+  /* Discord/Google tego użytkownika: nowe połączenie albo scalenie konta, które powstało z samego tego logowania (bez hasła).
+     Konto z własnym hasłem nie jest scalane — to mogą być dwie różne osoby. */
+  linkOAuth(userId, { provider, pid }) {
+    provider = String(provider); pid = String(pid || ''); if (!pid) return { error: 'bad' };
+    if (!this.row(`SELECT id FROM users WHERE id=?`, userId)) return { error: 'bad' };
+    const ex = (this.row(`SELECT user_id FROM idents WHERE provider=? AND pid=?`, provider, pid) || {}).user_id;
+    if (ex === userId) return { ok: true, already: true };
+    const mine = this.row(`SELECT pid FROM idents WHERE provider=? AND user_id=?`, provider, userId);
+    if (mine) return { error: 'other' };
+    const other = ex ? this.row(`SELECT * FROM users WHERE id=?`, ex) : null;
+    if (!other) { this.sql.exec(`INSERT OR REPLACE INTO idents(provider, pid, user_id) VALUES(?, ?, ?)`, provider, pid, userId); return { ok: true, merged: 0 }; }
+    if (other.pw) return { error: 'has-password' };
+    const camps = this.rows(`SELECT id FROM campaigns WHERE owner=?`, ex).length;
+    if (this.rows(`SELECT id FROM campaigns WHERE owner=?`, userId).length + camps > 50) return { error: 'limit' };
+    this.sql.exec(`UPDATE campaigns SET owner=? WHERE owner=?`, userId, ex);
+    this.sql.exec(`UPDATE idents SET user_id=? WHERE user_id=?`, userId, ex);
+    this.sql.exec(`UPDATE aliases SET new_id=? WHERE new_id=?`, userId, ex);
+    this.sql.exec(`INSERT OR REPLACE INTO aliases(old_id, new_id) VALUES(?, ?)`, ex, userId);
+    for (const q of [`DELETE FROM sessions WHERE user_id=?`, `DELETE FROM tokens WHERE user_id=?`, `DELETE FROM users WHERE id=?`]) this.sql.exec(q, ex);
+    return { ok: true, merged: 1, campaigns: camps };
+  }
+
   /* usunięcie konta: zwraca listę kampanii, których dane trzeba jeszcze wyczyścić */
   deleteUser(userId) {
     const ids = this.rows(`SELECT id FROM campaigns WHERE owner=?`, userId).map((r) => r.id);
-    for (const q of [`DELETE FROM campaigns WHERE owner=?`, `DELETE FROM sessions WHERE user_id=?`, `DELETE FROM idents WHERE user_id=?`, `DELETE FROM tokens WHERE user_id=?`, `DELETE FROM users WHERE id=?`]) this.sql.exec(q, userId);
+    for (const q of [`DELETE FROM campaigns WHERE owner=?`, `DELETE FROM sessions WHERE user_id=?`, `DELETE FROM idents WHERE user_id=?`, `DELETE FROM tokens WHERE user_id=?`, `DELETE FROM users WHERE id=?`, `DELETE FROM aliases WHERE new_id=?`]) this.sql.exec(q, userId);
     return { ok: true, campaigns: ids };
   }
 

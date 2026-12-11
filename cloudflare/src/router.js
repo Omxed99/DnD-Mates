@@ -18,11 +18,12 @@ export async function route(req, env, deps) {
   if (m) {
     const host = p.startsWith('/ws/host/');
     const fwd = new Request(req);
-    fwd.headers.delete('X-Dm-Host'); fwd.headers.delete('X-Dm-User');
+    fwd.headers.delete('X-Dm-Host'); fwd.headers.delete('X-Dm-User'); fwd.headers.delete('X-Dm-Alias');
     if (host) {
       const u = await currentUser(req, deps);
       if (!u) return new Response('Login required', { status: 401, headers: noStore });
       fwd.headers.set('X-Dm-Host', '1'); fwd.headers.set('X-Dm-User', u.id);
+      try { const al = await deps.acc.aliasesOf(u.id); if (al && al.length) fwd.headers.set('X-Dm-Alias', al.slice(0, 20).join(',')); } catch (e) { /* starsze konto bez tabeli */ }
     }
     return deps.room(m[1]).fetch(fwd);
   }

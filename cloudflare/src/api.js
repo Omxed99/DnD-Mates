@@ -99,16 +99,25 @@ export async function handleApi(req, env, deps) {
     if (om[2] === 'start') {
       const state = crypto.randomUUID().replace(/-/g, '');
       const q = new URLSearchParams({ client_id: cid, redirect_uri: redirect, response_type: 'code', scope: prov.scope, state, prompt: om[1] === 'google' ? 'select_account' : 'consent' });
-      return new Response(null, { status: 302, headers: { Location: prov.auth + '?' + q, 'Set-Cookie': setCookie('gv_os', state + '|' + safeNext(url.searchParams.get('next')), 600, secure), 'cache-control': 'no-store' } });
+      /* link=1: połączenie z kontem zalogowanego użytkownika (zamiast logowania) */
+      const link = url.searchParams.get('link') === '1';
+      if (link && !(await currentUser(req, deps))) return new Response(null, { status: 302, headers: { Location: '/?login=1', 'cache-control': 'no-store' } });
+      return new Response(null, { status: 302, headers: { Location: prov.auth + '?' + q, 'Set-Cookie': setCookie('gv_os', state + '|' + safeNext(url.searchParams.get('next')) + (link ? '|link' : ''), 600, secure), 'cache-control': 'no-store' } });
     }
-    const st = (cookieOf(req, 'gv_os') || '').split('|'), next = safeNext(st.slice(1).join('|'));
-    const fail = (why) => new Response(null, { status: 302, headers: { Location: '/?login=1&err=' + why, 'Set-Cookie': setCookie('gv_os', '', 0, secure) } });
+    const st = (cookieOf(req, 'gv_os') || '').split('|'), next = safeNext(st[1]), linkMode = st[2] === 'link';
+    const fail = (why) => new Response(null, { status: 302, headers: { Location: (linkMode ? '/campaigns?link_err=' : '/?login=1&err=') + why, 'Set-Cookie': setCookie('gv_os', '', 0, secure) } });
     if (!st[0] || st[0] !== url.searchParams.get('state') || !url.searchParams.get('code')) return fail('state');
     try {
       const tr = await fetchFn(prov.token, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded', accept: 'application/json' },
         body: new URLSearchParams({ client_id: cid, client_secret: sec, grant_type: 'authorization_code', code: url.searchParams.get('code'), redirect_uri: redirect }) });
       const tj = await tr.json(); if (!tj.access_token) return fail('token');
       const u = await prov.user(tj.access_token, fetchFn);
+      if (linkMode) {
+        const me = await currentUser(req, deps); if (!me) return fail('state');
+        const lr = await deps.acc.linkOAuth(me.id, { provider: om[1], pid: u.pid });
+        const q = lr.error ? 'link_err=' + lr.error : 'linked=' + om[1] + (lr.merged ? '&merged=' + (lr.campaigns || 0) : '');
+        return new Response(null, { status: 302, headers: { Location: '/campaigns?' + q, 'Set-Cookie': setCookie('gv_os', '', 0, secure), 'cache-control': 'no-store' } });
+      }
       const r = await deps.acc.oauthLogin({ provider: om[1], pid: u.pid, email: u.email, emailVerified: u.emailVerified, name: u.name });
       if (r.error) return fail('account');
       const h = new Headers({ Location: next, 'cache-control': 'no-store' });
@@ -119,7 +128,7 @@ export async function handleApi(req, env, deps) {
 
   /* --- wymagają zalogowania --- */
   const user = await currentUser(req, deps);
-  if (p === '/api/me' && m === 'GET') return user ? json({ user }) : json({ user: null }, 401);
+  if (p === '/api/me' && m === 'GET') return user ? json({ user, logins: await deps.acc.logins(user.id) }) : json({ user: null }, 401);
   if (!user) return json({ error: 'login' }, 401);
 
   if (p === '/api/me' && m === 'PATCH') { const b = await body(req); return json(await deps.acc.setProfile(user.id, b)); }

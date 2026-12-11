@@ -14,7 +14,8 @@ async function call(method, p, body, who = 'a', extra = {}) {
   if (jar[who]) h.Cookie = jar[who];
   const r = await route(new Request(O + p, { method, headers: h, body: body === undefined ? undefined : typeof body === 'string' ? body : JSON.stringify(body) }), env, deps);
   const sc = r.headers.getSetCookie ? r.headers.getSetCookie() : [];
-  for (const c of sc) { const m = /^(gv_s|gv_os)=([^;]*)/.exec(c); if (m) jar[who] = (m[2] ? `${m[1]}=${m[2]}` : (jar[who] || '').replace(new RegExp(m[1] + '=[^;]*;?\\s*'), '')); }
+  for (const c of sc) { const m = /^(gv_s|gv_os)=([^;]*)/.exec(c); if (!m) continue; const kv = Object.fromEntries((jar[who] || '').split('; ').filter(Boolean).map((x) => x.split(/=(.*)/s).slice(0, 2)));
+    if (m[2]) kv[m[1]] = m[2]; else delete kv[m[1]]; jar[who] = Object.keys(kv).sort().map((k) => `${k}=${kv[k]}`).join('; '); }
   let j = null; try { j = await r.clone().json(); } catch (e) {}
   return { s: r.status, j, r };
 }
@@ -111,6 +112,45 @@ r = await call('GET', `/api/oauth/discord/callback?code=C&state=${st4}`, undefin
   q = await call('POST', '/api/password', { oldKey: k2, newKey: k1 }, 'p1'); assert.equal(q.s, 429, 'po 8 błędach blokada, nawet z dobrym hasłem');
   now += 16 * 60e3; assert.equal((await call('POST', '/api/password', { oldKey: k2, newKey: k3 }, 'p1')).s, 200, 'po 15 min znów można');
   q = await call('POST', '/api/password', { oldKey: '', newKey: k1 }, 'e'); assert.equal(q.s, 400); assert.equal(q.j.error, 'oauth-only', 'konto tylko z Discorda nie ustawia hasła bez e-maila');
+}
+// łączenie Discorda z kontem e-mail (scalenie konta, które powstało z samego Discorda)
+{
+  const kl = await pbkdfKey('mail@x.pl', 'konto mailowe 1', 1000);
+  oauthUser = { id: 'D9', username: 'disc', email: 'inny@x.pl', verified: false };
+  let q = await call('GET', '/api/oauth/discord/start', undefined, 'L1'); let s9 = new URL(q.r.headers.get('Location')).searchParams.get('state');
+  await call('GET', `/api/oauth/discord/callback?code=C&state=${s9}`, undefined, 'L1');
+  const oldId = (await call('GET', '/api/me', undefined, 'L1')).j.user.id;
+  assert.equal((await call('POST', '/api/campaigns', { name: 'Z Discorda' }, 'L1')).s, 200);
+  assert.equal((await call('POST', '/api/register', { email: 'mail@x.pl', name: 'Mail', key: kl }, 'L2')).s, 200);
+  q = await call('GET', '/api/me', undefined, 'L2'); const newId = q.j.user.id; assert.notEqual(newId, oldId, 'dwa osobne konta');
+  assert.deepEqual(q.j.logins, { password: true, providers: [] });
+  assert.equal((await call('GET', '/api/oauth/discord/start?link=1', undefined, 'nobody2')).r.headers.get('Location'), '/?login=1', 'łączenie wymaga zalogowania');
+  q = await call('GET', '/api/oauth/discord/start?link=1&next=/campaigns', undefined, 'L2'); s9 = new URL(q.r.headers.get('Location')).searchParams.get('state');
+  q = await call('GET', `/api/oauth/discord/callback?code=C&state=${s9}`, undefined, 'L2');
+  assert.equal(q.r.headers.get('Location'), '/campaigns?linked=discord&merged=1', 'scalono konto z Discorda');
+  q = await call('GET', '/api/me', undefined, 'L2'); assert.equal(q.j.user.id, newId, 'zostaje obecne konto'); assert.deepEqual(q.j.logins.providers, ['discord']);
+  assert.deepEqual((await call('GET', '/api/campaigns', undefined, 'L2')).j.campaigns.map((c) => c.name), ['Z Discorda'], 'kampanie przeszły');
+  assert.equal((await call('GET', '/api/me', undefined, 'L1')).s, 401, 'stare konto z Discorda nie istnieje');
+  assert.deepEqual(deps.acc.aliasesOf(newId), [oldId], 'stary identyfikator wskazuje na obecne konto');
+  q = await call('GET', '/api/oauth/discord/start', undefined, 'L3'); s9 = new URL(q.r.headers.get('Location')).searchParams.get('state');
+  await call('GET', `/api/oauth/discord/callback?code=C&state=${s9}`, undefined, 'L3');
+  assert.equal((await call('GET', '/api/me', undefined, 'L3')).j.user.id, newId, 'logowanie Discordem wchodzi na scalone konto');
+  q = await call('GET', '/api/oauth/discord/start?link=1', undefined, 'L2'); s9 = new URL(q.r.headers.get('Location')).searchParams.get('state');
+  assert.equal((await call('GET', `/api/oauth/discord/callback?code=C&state=${s9}`, undefined, 'L2')).r.headers.get('Location'), '/campaigns?linked=discord', 'ponowne połączenie: bez zmian');
+  // Discord przypięty do konta z własnym hasłem: bez scalania
+  oauthUser = { id: 'D7', username: 'p7', email: 'p7@x.pl', verified: false };
+  const k5 = await pbkdfKey('piaty@x.pl', 'piate konto 5', 1000); await call('POST', '/api/register', { email: 'piaty@x.pl', key: k5 }, 'L5');
+  q = await call('GET', '/api/oauth/discord/start?link=1', undefined, 'L5'); s9 = new URL(q.r.headers.get('Location')).searchParams.get('state');
+  assert.equal((await call('GET', `/api/oauth/discord/callback?code=C&state=${s9}`, undefined, 'L5')).r.headers.get('Location'), '/campaigns?linked=discord', 'nowe połączenie bez scalania');
+  const k4 = await pbkdfKey('trzeci@x.pl', 'trzecie konto 4', 1000); await call('POST', '/api/register', { email: 'trzeci@x.pl', key: k4 }, 'L4');
+  q = await call('GET', '/api/oauth/discord/start?link=1', undefined, 'L4'); s9 = new URL(q.r.headers.get('Location')).searchParams.get('state');
+  assert.equal((await call('GET', `/api/oauth/discord/callback?code=C&state=${s9}`, undefined, 'L4')).r.headers.get('Location'), '/campaigns?link_err=has-password', 'konto z hasłem nie jest scalane');
+  // pokój: MG dostaje swoje stare identyfikatory, a nagłówki od klienta są usuwane
+  const seen = []; const room0 = deps.room; deps.room = () => ({ fetch: async (rq) => { seen.push([rq.headers.get('X-Dm-User'), rq.headers.get('X-Dm-Alias')]); return new Response('ok'); } });
+  await call('GET', '/ws/host/ABCD-EFGH', undefined, 'L2', { 'X-Dm-Alias': 'zlo' });
+  await call('GET', '/room/ABCD-EFGH', undefined, 'nobody', { 'X-Dm-Alias': 'zlo', 'X-Dm-User': 'zlo' });
+  deps.room = room0;
+  assert.deepEqual(seen, [[newId, oldId], [null, null]], 'aliasy tylko od serwera');
 }
 // usunięcie konta
 r = await call('POST', '/api/campaigns', { name: 'Do usunięcia' }, 'b'); const c2 = r.j.campaign.id; await call('PUT', `/api/campaigns/${c2}/data`, '{"a":1}', 'b');
