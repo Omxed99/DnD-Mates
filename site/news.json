@@ -1,5 +1,24 @@
 [
  {
+  "date": "2026-12-11",
+  "pl": {
+   "title": "Poprawka połączenia i karta w osobnym oknie",
+   "points": [
+    "Szybki stół (bez kampanii) zakłada nowy pokój przy każdym otwarciu; odświeżenie strony zostawia ten sam kod, więc link graczy działa",
+    "Koniec z wiecznym „Łączenie…”: gdy zapamiętany pokój należy do innego konta (np. logowanie przez Discord zamiast e-maila), szybki stół sam zakłada nowy, a przy kampanii pojawia się wybór",
+    "Karta postaci znowu otwiera się w osobnym oknie (np. na drugi monitor); listy wyboru i potwierdzenia pokazują się w tym oknie, awans nie zamyka karty"
+   ]
+  },
+  "en": {
+   "title": "Connection fix and the sheet in its own window",
+   "points": [
+    "A quick table (no campaign) creates a new room each time it is opened; reloading keeps the same code, so the players' link still works",
+    "No more endless “Reconnecting…”: when the remembered room belongs to another account (e.g. Discord instead of e-mail sign-in), a quick table creates a new one, and a campaign offers a choice",
+    "The character sheet opens in its own window again (e.g. on a second monitor); pick lists and confirmations show in that window, and leveling up keeps the sheet open"
+   ]
+  }
+ },
+ {
   "date": "2026-12-10",
   "pl": {
    "title": "Dźwięki czarów",
