@@ -1,5 +1,24 @@
 [
  {
+  "date": "2026-12-14",
+  "pl": {
+   "title": "Karta postaci mówi, co co daje",
+   "points": [
+    "Przy wyborze pochodzenia od razu widać: cechy do zwiększenia, umiejętności, narzędzia, wyposażenie startowe i feat z pochodzenia z opisem",
+    "Pod każdym wybranym featem — w kreatorze postaci, w kreatorze awansu i w edycji pod kowadłem — jest jego pełny opis i wymagania",
+    "Zakładka „Cechy i zdolności” pokazuje pochodzenie, cechy gatunku i featy w całości, a nie same nagłówki"
+   ]
+  },
+  "en": {
+   "title": "The character sheet explains what everything does",
+   "points": [
+    "Choosing a background now shows its ability scores, skills, tool, starting equipment and origin feat with its description",
+    "Every chosen feat — in the character creator, the level-up wizard and the anvil editor — shows its full description and prerequisites",
+    "The “Features & Traits” tab shows the background, species traits and feats in full instead of bare headings"
+   ]
+  }
+ },
+ {
   "date": "2026-12-12",
   "pl": {
    "title": "Edycja pod kowadłem, awans w oknie karty i łączenie kont",
