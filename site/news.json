@@ -1,5 +1,26 @@
 [
  {
+  "date": "2026-12-12",
+  "pl": {
+   "title": "Edycja pod kowadłem, awans w oknie karty i łączenie kont",
+   "points": [
+    "Edycja postaci (klasy, cechy, featy, czary, odporności) ma teraz własny przycisk z kowadłem w nagłówku karty zamiast zakładki; otwiera przejrzysty panel z jednym przyciskiem „Gotowe”, a licznik brakujących wyborów jest na kowadle",
+    "Awans z karty w osobnym oknie otwiera się w tym oknie, a nie na stole — cała karta może zostać na drugim monitorze",
+    "Na stronie „Moje kampanie” w sekcji „Sposoby logowania” możesz połączyć Discord z kontem e-mailowym; osobne konto z Discorda (bez hasła) zostaje scalone razem z kampaniami i stołami",
+    "Szybki stół (bez kampanii) przy każdym otwarciu dostaje nowy kod; ten sam kod zostaje tylko po odświeżeniu strony, żeby gracze nie wypadli"
+   ]
+  },
+  "en": {
+   "title": "Editing under the anvil, level-up in the sheet window and account linking",
+   "points": [
+    "Character editing (classes, ability scores, feats, spells, resistances) now has its own anvil button in the sheet header instead of a tab; it opens a clear panel with a single “Done” button, and the count of missing choices sits on the anvil",
+    "Levelling up from a sheet in its own window happens in that window, not on the table — the whole sheet can stay on your second monitor",
+    "On “My campaigns”, under “Sign-in methods”, you can connect Discord to your e-mail account; a separate Discord-only account (without a password) is merged together with its campaigns and tables",
+    "A quick table (without a campaign) gets a new code every time you open it; the code is kept only when you refresh the page, so players stay connected"
+   ]
+  }
+ },
+ {
   "date": "2026-12-11",
   "pl": {
    "title": "Poprawka połączenia i karta w osobnym oknie",
