@@ -79,6 +79,11 @@ export class Accounts extends DurableObject {
   revokeInvite(c) { return this.core.revokeInvite(c); }
   users() { return this.core.users(); }
   firstUserId() { return this.core.firstUserId(); }
+  chars(o) { return this.core.chars(o); }
+  char(id) { return this.core.char(id); }
+  createChar(o, a) { return this.core.createChar(o, a); }
+  touchChar(id, a) { return this.core.touchChar(id, a); }
+  deleteChar(o, id) { return this.core.deleteChar(o, id); }
 }
 
 /* Dane jednej kampanii (stan gry bez treści paczek). */

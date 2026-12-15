@@ -24,6 +24,11 @@
     <form class="newcamp" id="newF"><input id="newName" data-tp="newCamp" maxlength="40" required><button class="primary" data-t="create"></button></form>
     <p style="margin:10px 0 0"><a class="btn ghost" href="/table" data-t="quick"></a></p>
     <div class="camps" id="list"></div>
+    <section class="block" style="padding-top:20px"><h2 data-t="myChars" style="font-size:24px"></h2>
+      <p class="small" data-t="charsLead" style="max-width:760px;margin:-6px 0 12px"></p>
+      <p><a class="btn" href="/table?pc=new" data-t="newChar"></a></p>
+      <div class="camps" id="chars"></div>
+    </section>
     <section class="block" style="padding-top:20px"><h2 data-t="account" style="font-size:24px"></h2>
       <div class="acct">
         <form class="card stack" id="nameF"><label><span data-t="name"></span><input name="name" maxlength="40"></label><button data-t="saveName"></button><div class="ok" id="nameOk"></div></form>
@@ -70,6 +75,17 @@ async function list() {
     el.querySelector('[data-a=ren]').onclick = async () => { const n = prompt(t('renameQ'), name); if (n && n.trim()) { await api('/api/campaigns/' + id, { method: 'PATCH', body: { name: n.trim() } }); list(); } };
     el.querySelector('[data-a=del]').onclick = async () => { if (confirm(t('delQ', name))) { await api('/api/campaigns/' + id, { method: 'DELETE' }); list(); } };
   });
+}
+async function chars() {
+  const r = await api('/api/characters'); const L = $('#chars'), cs = r.characters || [];
+  if (!cs.length) { L.innerHTML = `<div class="empty" style="grid-column:1/-1">${esc(t('noChars'))}</div>`; return; }
+  L.innerHTML = cs.map((c) => { const s = c.summary || {};
+    return `<div class="camp" data-id="${esc(c.id)}"><h3>${esc(c.name)}</h3>
+    <div class="meta">${esc([s.cls, s.species].filter(Boolean).join(' · ') || '—')}${s.maxHp ? ` · HP ${s.hp}/${s.maxHp}` : ''}${s.ac ? ` · AC ${s.ac}` : ''}</div>
+    <div class="meta">${esc(t('updated'))}: ${esc(fmtDate(c.updated))}</div>
+    <div class="row"><a class="btn primary" href="/table?pc=${encodeURIComponent(c.id)}">${esc(t('openSheet'))}</a><button class="danger" data-a="del">${esc(t('del'))}</button></div></div>`; }).join('');
+  L.querySelectorAll('.camp').forEach((el) => { const c = cs.find((x) => x.id === el.dataset.id);
+    el.querySelector('[data-a=del]').onclick = async () => { if (confirm(t('delCharQ', c.name))) { await api('/api/characters/' + c.id, { method: 'DELETE' }); chars(); } }; });
 }
 async function verifyBanner() {
   if (me.verified || !me.hasPw) return; const pv = await providers(); if (!pv.mail) return;
@@ -132,7 +148,7 @@ async function adminPanel() {
   $('#invCopy').onclick = () => copyText($('#invLink').value);
 }
 function start() {
-  $('#main').hidden = false; verifyBanner(); list(); document.addEventListener('langchange', list);
+  $('#main').hidden = false; verifyBanner(); list(); chars(); document.addEventListener('langchange', list); document.addEventListener('langchange', chars);
   $('#newF').onsubmit = async (e) => { e.preventDefault(); const n = $('#newName').value.trim(); if (!n) return;
     const r = await api('/api/campaigns', { method: 'POST', body: { name: n } }); if (!r.ok) return toast(t(r.error === 'limit' ? 'limit' : 'eNet'));
     $('#newName').value = ''; list(); };

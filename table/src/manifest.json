@@ -126,7 +126,8 @@
   "m93_tools.js",
   "m94_spellsfx.js",
   "m95_sheetedit.js",
-  "m96_details.js"
+  "m96_details.js",
+  "m97_chars.js"
  ],
  "css": [
   "style1.css",

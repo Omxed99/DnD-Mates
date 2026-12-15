@@ -177,6 +177,29 @@ export async function handleApi(req, env, deps) {
     for (const id of r.campaigns || []) await deps.camp(id).fetch(new Request('https://camp/data', { method: 'DELETE' }));
     return json({ ok: true }, 200, { 'Set-Cookie': setCookie(COOKIE, '', 0, secure) });
   }
+  /* --- postacie graczy: lista, dane (stan postaci bez treści paczek), usuwanie --- */
+  if (p === '/api/characters') {
+    if (m === 'GET') return json({ characters: await deps.acc.chars(user.id) });
+    if (m === 'POST') { const b = await body(req); const r = await deps.acc.createChar(user.id, { name: b.name, tok: b.tok, summary: b.summary });
+      return json(r, r.error === 'exists' ? 409 : r.error ? 400 : 200); }
+  }
+  const hm = /^\/api\/characters\/(h[0-9a-f]{18})$/.exec(p);
+  if (hm) {
+    const id = hm[1], c = await deps.acc.char(id);
+    if (!c || c.owner !== user.id) return json({ error: 'notfound' }, 404);
+    if (m === 'GET') { const r = await deps.camp(id).fetch(new Request('https://camp/data')); const data = await r.text();
+      return new Response(`{"character":${JSON.stringify(c)},"data":${data || 'null'}}`, { headers: JSONH }); }
+    if (m === 'PUT') {
+      const len = +req.headers.get('content-length') || 0; if (len > 4 * 1024 * 1024) return json({ error: 'too-big' }, 413);
+      const text = await req.text(); let b; try { b = JSON.parse(text); } catch (e) { return json({ error: 'json' }, 400); }
+      if (!b || typeof b !== 'object' || !b.data || typeof b.data !== 'object') return json({ error: 'json' }, 400);
+      const dtext = JSON.stringify(b.data); if (dtext.length > 4 * 1024 * 1024) return json({ error: 'too-big' }, 413);
+      const r = await deps.camp(id).fetch(new Request('https://camp/data', { method: 'PUT', body: dtext })); const j = await r.json(); if (j.error) return json(j, 413);
+      const t = await deps.acc.touchChar(id, { name: b.name, tok: b.tok, summary: b.summary, size: j.size });
+      return json({ ok: true, character: t.character });
+    }
+    if (m === 'DELETE') { await deps.camp(id).fetch(new Request('https://camp/data', { method: 'DELETE' })); return json(await deps.acc.deleteChar(user.id, id)); }
+  }
   if (p === '/api/campaigns') {
     if (m === 'GET') return json({ campaigns: await deps.acc.campaigns(user.id) });
     if (m === 'POST') { const b = await body(req); const r = await deps.acc.createCampaign(user.id, b.name); return json(r, r.error ? 400 : 200); }

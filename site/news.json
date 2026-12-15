@@ -2,6 +2,27 @@
  {
   "date": "2026-12-15",
   "pl": {
+   "title": "Postacie graczy na koncie",
+   "points": [
+    "Gracz z kontem ma swoje postacie zapisane na koncie — lista na stronie „Moje kampanie”",
+    "Kartę można otworzyć i poprawić między sesjami (także awansować), bez MG i bez pokoju; zmiany zapisują się same",
+    "Przy stole przycisk „Moje postacie”: weź postać do gry albo zaktualizuj ją wersją z konta (zgodnie z zasadą MG „Postacie tworzone przez graczy”)",
+    "Postać gracza połączona z kontem zapisuje się w trakcie sesji — po grze na koncie jest stan z końca sesji"
+   ]
+  },
+  "en": {
+   "title": "Player characters on accounts",
+   "points": [
+    "Players with an account keep their characters on it — listed on “My campaigns”",
+    "Open and edit a sheet between sessions (including levelling up), without a DM or a room; changes save automatically",
+    "At the table, “My characters” brings a character into play or updates it with the account version (following the DM's “Characters created by players” rule)",
+    "A player character linked to the account is saved during the session — afterwards the account has its end-of-session state"
+   ]
+  }
+ },
+ {
+  "date": "2026-12-15",
+  "pl": {
    "title": "Prywatny stół: konta z zaproszenia",
    "points": [
     "Nowe konto można założyć tylko z linku-zaproszenia od administratora stołu; każdy link działa raz i wygasa po wybranej liczbie dni",
