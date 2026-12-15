@@ -43,6 +43,8 @@ export class AccountsCore {
     sql.exec(`CREATE TABLE IF NOT EXISTS tokens(h TEXT PRIMARY KEY, user_id TEXT, kind TEXT, expires INTEGER)`);
     /* v4: konta scalone przy łączeniu logowań — stary identyfikator wskazuje na nowy (pokoje zapisane na starym koncie dalej należą do MG) */
     sql.exec(`CREATE TABLE IF NOT EXISTS aliases(old_id TEXT PRIMARY KEY, new_id TEXT)`);
+    /* v5: prywatny stół — nowe konta tylko z zaproszenia (jednorazowy kod) */
+    sql.exec(`CREATE TABLE IF NOT EXISTS invites(code TEXT PRIMARY KEY, by_id TEXT, note TEXT, created INTEGER, expires INTEGER, used_by TEXT, used_at INTEGER)`);
     /* konta z Discorda/Google (bez hasła, prawdziwy e-mail) mają adres potwierdzony przez dostawcę */
     sql.exec(`UPDATE users SET verified=1 WHERE verified IS NULL AND pw IS NULL AND email NOT LIKE '%@oauth.invalid'`);
   }
@@ -100,15 +102,42 @@ export class AccountsCore {
   async logout(tok) { if (tok) this.sql.exec(`DELETE FROM sessions WHERE h=?`, await sha256(tok)); return { ok: true }; }
 
   /* --- e-mail + hasło --- */
-  async register({ email, name, key, lang }) {
+  async register({ email, name, key, lang, invite, needInvite }) {
     email = cleanEmail(email); name = cleanName(name) || email.split('@')[0];
     if (!EMAIL_RE.test(email)) return { error: 'email' };
     if (!/^[0-9a-f]{64}$/.test(String(key || ''))) return { error: 'key' };
     if (this.row(`SELECT id FROM users WHERE email=?`, email)) return { error: 'exists' };
+    if (needInvite && !this.inviteOk(invite)) return { error: 'invite' };
     const id = 'u' + rnd(9), salt = rnd(16);
     this.sql.exec(`INSERT INTO users(id, email, name, pw, salt, created, lang, verified) VALUES(?, ?, ?, ?, ?, ?, ?, 0)`, id, email, name, await sha256(salt + key), salt, this.now(), lang === 'en' ? 'en' : 'pl');
+    if (needInvite) this.useInvite(invite, id);
     return { user: this.pub(this.row(`SELECT * FROM users WHERE id=?`, id)), token: await this.newSession(id) };
   }
+
+  /* --- zaproszenia (prywatny stół): jednorazowy kod, ważny kilka dni --- */
+  inviteRow(code) { code = String(code || ''); if (!/^[A-Za-z0-9_-]{8,64}$/.test(code)) return null; return this.row(`SELECT * FROM invites WHERE code=?`, code); }
+  inviteOk(code) { const r = this.inviteRow(code); return !!(r && !r.used_by && r.expires >= this.now()); }
+  useInvite(code, userId) { this.sql.exec(`UPDATE invites SET used_by=?, used_at=? WHERE code=? AND used_by IS NULL`, userId, this.now(), String(code)); }
+  inviteInfo(code) { const r = this.inviteRow(code); if (!r) return { error: 'invite' };
+    if (r.used_by) return { error: 'used' }; if (r.expires < this.now()) return { error: 'expired' };
+    const by = this.row(`SELECT name FROM users WHERE id=?`, r.by_id); return { ok: true, by: by ? by.name : '', expires: r.expires }; }
+  createInvite(byId, { note, days } = {}) {
+    days = Math.min(30, Math.max(1, Math.round(+days || 7)));
+    if (this.rows(`SELECT code FROM invites WHERE used_by IS NULL AND expires >= ?`, this.now()).length >= 50) return { error: 'limit' };
+    const code = tokenRnd().slice(0, 22), t = this.now();
+    this.sql.exec(`INSERT INTO invites(code, by_id, note, created, expires) VALUES(?, ?, ?, ?, ?)`, code, byId, cleanName(note), t, t + days * DAY);
+    return { invite: this.row(`SELECT * FROM invites WHERE code=?`, code) }; }
+  invites() { return this.rows(`SELECT i.code, i.note, i.created, i.expires, i.used_at, u.name AS used_name, b.name AS by_name FROM invites i
+      LEFT JOIN users u ON u.id=i.used_by LEFT JOIN users b ON b.id=i.by_id ORDER BY i.created DESC LIMIT 100`).map((r) => ({ ...r, active: !r.used_at && r.expires >= this.now() })); }
+  revokeInvite(code) { this.sql.exec(`DELETE FROM invites WHERE code=? AND used_by IS NULL`, String(code || '')); return { ok: true }; }
+  firstUserId() { const r = this.row(`SELECT id FROM users ORDER BY created LIMIT 1`); return r ? r.id : null; }
+  /* lista kont dla administratora */
+  users() { return this.rows(`SELECT u.id, u.name, u.email, u.created, u.pw IS NOT NULL AS hasPw,
+      (SELECT MAX(created) FROM sessions s WHERE s.user_id=u.id) AS seen,
+      (SELECT COUNT(*) FROM campaigns c WHERE c.owner=u.id) AS camps,
+      (SELECT GROUP_CONCAT(provider) FROM idents d WHERE d.user_id=u.id) AS providers,
+      (SELECT b.name FROM invites i JOIN users b ON b.id=i.by_id WHERE i.used_by=u.id) AS invited_by
+      FROM users u ORDER BY u.created`).map((r) => ({ ...r, hasPw: !!r.hasPw, email: /@oauth\.invalid$/.test(r.email) ? '' : r.email, providers: r.providers ? String(r.providers).split(',') : [] })); }
   async login({ email, key, ip }) {
     email = cleanEmail(email); const ke = 'e:' + email, ki = 'i:' + (ip || '?');
     if (this.locked(ke) || this.locked(ki)) return { error: 'locked' };
@@ -137,12 +166,14 @@ export class AccountsCore {
   }
 
   /* --- Discord / Google --- */
-  async oauthLogin({ provider, pid, email, emailVerified, name }) {
+  async oauthLogin({ provider, pid, email, emailVerified, name, invite, needInvite }) {
     provider = String(provider); pid = String(pid || ''); if (!pid) return { error: 'bad' };
     let id = (this.row(`SELECT user_id FROM idents WHERE provider=? AND pid=?`, provider, pid) || {}).user_id;
     if (!id) {
       email = cleanEmail(email);
       const ex = email && emailVerified ? this.row(`SELECT id, verified FROM users WHERE email=?`, email) : null;
+      /* nowe konto na prywatnym stole tylko z zaproszeniem; istniejące konto loguje się bez niego */
+      if (!ex && needInvite && !this.inviteOk(invite)) return { error: 'invite' };
       if (ex) {
         id = ex.id;
         /* konto z tym adresem nie było potwierdzone: ktoś mógł je założyć na cudzy e-mail.
@@ -152,6 +183,7 @@ export class AccountsCore {
         id = 'u' + rnd(9);
         const ok = email && emailVerified && EMAIL_RE.test(email), em = ok ? email : `${provider}-${pid}@oauth.invalid`;
         this.sql.exec(`INSERT INTO users(id, email, name, pw, salt, created, lang, verified) VALUES(?, ?, ?, NULL, NULL, ?, 'pl', ?)`, id, em, cleanName(name) || provider + ' ' + pid.slice(-4), this.now(), ok ? 1 : 0);
+        if (needInvite) this.useInvite(invite, id);
       }
       this.sql.exec(`INSERT OR REPLACE INTO idents(provider, pid, user_id) VALUES(?, ?, ?)`, provider, pid, id);
     }
@@ -189,7 +221,7 @@ export class AccountsCore {
   /* usunięcie konta: zwraca listę kampanii, których dane trzeba jeszcze wyczyścić */
   deleteUser(userId) {
     const ids = this.rows(`SELECT id FROM campaigns WHERE owner=?`, userId).map((r) => r.id);
-    for (const q of [`DELETE FROM campaigns WHERE owner=?`, `DELETE FROM sessions WHERE user_id=?`, `DELETE FROM idents WHERE user_id=?`, `DELETE FROM tokens WHERE user_id=?`, `DELETE FROM users WHERE id=?`, `DELETE FROM aliases WHERE new_id=?`]) this.sql.exec(q, userId);
+    for (const q of [`DELETE FROM campaigns WHERE owner=?`, `DELETE FROM sessions WHERE user_id=?`, `DELETE FROM idents WHERE user_id=?`, `DELETE FROM tokens WHERE user_id=?`, `DELETE FROM users WHERE id=?`, `DELETE FROM aliases WHERE new_id=?`, `DELETE FROM invites WHERE by_id=? AND used_by IS NULL`]) this.sql.exec(q, userId);
     return { ok: true, campaigns: ids };
   }
 

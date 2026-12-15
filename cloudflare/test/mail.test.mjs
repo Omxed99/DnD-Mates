@@ -15,7 +15,7 @@ const deps = makeLocal({ now: () => now, fetch: async (u) => {
   throw new Error('unexpected ' + u);
 } });
 deps.mail = async (m) => { mails.push(m); };
-const env = { ASSETS: { fetch: async () => new Response('asset') }, DISCORD_CLIENT_ID: 'did', DISCORD_CLIENT_SECRET: 'dsec' };
+const env = { ASSETS: { fetch: async () => new Response('asset') }, DISCORD_CLIENT_ID: 'did', DISCORD_CLIENT_SECRET: 'dsec', SIGNUP: 'open' };
 const O = 'https://goblinvtt.com', jar = {}, cj = {};
 async function call(method, p, body, who = 'a') {
   const h = { 'content-type': 'application/json', Origin: O }; const c0 = cj[who] || {}; if (Object.keys(c0).length) h.Cookie = Object.entries(c0).map(([k, v]) => k + '=' + v).join('; ');
@@ -93,7 +93,7 @@ assert.equal((await call('GET', '/api/me', undefined, 'o2')).j.user.hasPw, true)
 assert.equal((await call('POST', '/api/login', { email: 'ola@example.com', key: k2 }, 'o3')).s, 200, 'hasło potwierdzonego konta działa dalej');
 
 // bez skonfigurowanej poczty: opcje wyłączone
-const deps2 = makeLocal({ now: () => now }); const env2 = { ASSETS: env.ASSETS };
+const deps2 = makeLocal({ now: () => now }); const env2 = { ASSETS: env.ASSETS, SIGNUP: 'open' };
 const r2 = await route(new Request(O + '/api/auth/providers'), env2, deps2); assert.equal((await r2.json()).mail, false);
 const r3 = await route(new Request(O + '/api/password/forgot', { method: 'POST', headers: { Origin: O, 'content-type': 'application/json' }, body: '{"email":"a@b.cd"}' }), env2, deps2); assert.equal(r3.status, 503);
 // Resend: właściwe zapytanie, nadawca, klucz w nagłówku

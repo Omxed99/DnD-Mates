@@ -6,7 +6,7 @@ import { pbkdfKey } from '../../site/assets/kdf.js';
 
 let now = 1_800_000_000_000;
 const deps = makeLocal({ now: () => now, fetch: async (u, o) => fakeOauth(u, o) });
-const env = { ASSETS: { fetch: async () => new Response('asset') }, DISCORD_CLIENT_ID: 'did', DISCORD_CLIENT_SECRET: 'dsec' };
+const env = { ASSETS: { fetch: async () => new Response('asset') }, DISCORD_CLIENT_ID: 'did', DISCORD_CLIENT_SECRET: 'dsec', SIGNUP: 'open' };
 const O = 'https://goblinvtt.com';
 const jar = {};
 async function call(method, p, body, who = 'a', extra = {}) {

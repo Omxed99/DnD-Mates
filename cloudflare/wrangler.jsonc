@@ -25,5 +25,10 @@
   ],
   // sekrety (Settings → Variables and secrets, typ Secret — nigdy w tym pliku): DISCORD_CLIENT_ID, DISCORD_CLIENT_SECRET, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, RESEND_API_KEY
   // opcjonalnie: MAIL_FROM (domyślnie „GoblinVTT <noreply@goblinvtt.com>”)
-  "observability": { "enabled": true }
+  "observability": { "enabled": true },
+  // Prywatny stół: nowe konta tylko z zaproszenia (zmienna SIGNUP=open otwiera rejestrację).
+  // ADMIN_IDS: konta, które tworzą zaproszenia i zarządzają kontami (identyfikator konta, nie e-mail).
+  // keep_vars: zmienne ustawione w panelu Cloudflare zostają przy wdrożeniu.
+  "vars": { "ADMIN_IDS": "ud5fc415367e83b8eaa" },
+  "keep_vars": true
 }
