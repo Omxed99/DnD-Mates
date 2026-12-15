@@ -16,7 +16,7 @@ export function sqlOf(db) {
 export function makeLocal(opts = {}) {
   const acc = new AccountsCore(sqlOf(new DatabaseSync(':memory:')), opts.now);
   const camps = new Map();
-  const campCore = (id) => { if (!camps.has(id)) camps.set(id, new CampaignCore(sqlOf(new DatabaseSync(':memory:')))); return camps.get(id); };
+  const campCore = (id) => { if (!camps.has(id)) camps.set(id, new CampaignCore(sqlOf(new DatabaseSync(':memory:')), opts.now)); return camps.get(id); };
   return { acc, camp: (id) => ({ fetch: async (req) => (await import('../src/router.js')).campaignFetch(campCore(id), req) }),
     room: () => ({ fetch: async () => new Response('WebSocket rooms are not available in the local server', { status: 501 }) }), now: () => Date.now(), fetch: opts.fetch };
 }

@@ -88,7 +88,7 @@ export class Accounts extends DurableObject {
 
 /* Dane jednej kampanii (stan gry bez treści paczek). */
 export class CampaignStore extends DurableObject {
-  constructor(ctx, env) { super(ctx, env); this.core = new CampaignCore(ctx.storage.sql); }
+  constructor(ctx, env) { super(ctx, env); this.core = new CampaignCore(ctx.storage.sql, () => Date.now()); }
   async fetch(req) { return campaignFetch(this.core, req); }
 }
 export function makeDeps(env) {

@@ -2,6 +2,23 @@
  {
   "date": "2026-12-15",
   "pl": {
+   "title": "Kopie zapasowe kampanii i postaci",
+   "points": [
+    "Raz na dobę, przy zapisie, odkładamy poprzedni stan kampanii i postaci — 7 ostatnich kopii; przycisk „Kopie” przywraca wybraną wersję (a obecny stan też zostaje odłożony)",
+    "„Pobierz kopię wszystkiego” zapisuje na komputerze plik ze wszystkimi Twoimi kampaniami i postaciami; „Wczytaj kopię z pliku” je odtwarza"
+   ]
+  },
+  "en": {
+   "title": "Backups of campaigns and characters",
+   "points": [
+    "Once a day, when saving, the previous state of campaigns and characters is kept — the last 7 copies; the “Backups” button restores a chosen version (and keeps the current one too)",
+    "“Download a backup of everything” saves a file with all your campaigns and characters; “Load a backup file” restores them"
+   ]
+  }
+ },
+ {
+  "date": "2026-12-15",
+  "pl": {
    "title": "Postacie graczy na koncie",
    "points": [
     "Gracz z kontem ma swoje postacie zapisane na koncie — lista na stronie „Moje kampanie”",

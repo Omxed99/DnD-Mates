@@ -271,14 +271,29 @@ export class AccountsCore {
   touchCampaign(id, size) { this.sql.exec(`UPDATE campaigns SET updated=?, size=? WHERE id=?`, this.now(), size | 0, id); return { ok: true }; }
 }
 
-/* Dane jednej kampanii: tekst JSON w kawałkach (wiersz SQLite ma limit ok. 2 MB). */
-export const CHUNK = 400000, MAX_CAMPAIGN = 32 * 1024 * 1024;
+/* Dane jednej kampanii (albo postaci): tekst JSON w kawałkach (wiersz SQLite ma limit ok. 2 MB).
+   Kopie: przed nadpisaniem zapisu, jeśli ostatnia kopia ma ponad dobę, odkładamy dotychczasowy stan.
+   Trzymamy 7 ostatnich kopii; przywrócenie też najpierw odkłada obecny stan, więc da się je cofnąć. */
+export const CHUNK = 400000, MAX_CAMPAIGN = 32 * 1024 * 1024, SNAP_KEEP = 7, SNAP_EVERY = 20 * 3600e3;
 export class CampaignCore {
-  constructor(sql) { this.sql = sql; sql.exec(`CREATE TABLE IF NOT EXISTS chunks(seq INTEGER PRIMARY KEY, data TEXT)`); }
+  constructor(sql, now = () => Date.now()) { this.sql = sql; this.now = now;
+    sql.exec(`CREATE TABLE IF NOT EXISTS chunks(seq INTEGER PRIMARY KEY, data TEXT)`);
+    sql.exec(`CREATE TABLE IF NOT EXISTS snaps(v INTEGER, seq INTEGER, at INTEGER, size INTEGER, data TEXT, PRIMARY KEY(v, seq))`); }
+  write(text) { this.sql.exec(`DELETE FROM chunks`);
+    for (let i = 0, s = 0; i < text.length; i += CHUNK, s++) this.sql.exec(`INSERT INTO chunks(seq, data) VALUES(?, ?)`, s, text.slice(i, i + CHUNK)); }
+  snapshot() { const cur = this.get(); if (!cur || cur === 'null') return false;
+    const v = ((this.sql.exec(`SELECT MAX(v) AS m FROM snaps`).toArray()[0] || {}).m || 0) + 1, at = this.now();
+    for (let i = 0, s = 0; i < cur.length; i += CHUNK, s++) this.sql.exec(`INSERT INTO snaps(v, seq, at, size, data) VALUES(?, ?, ?, ?, ?)`, v, s, at, cur.length, cur.slice(i, i + CHUNK));
+    const keep = this.versions().slice(0, SNAP_KEEP).map((x) => x.v);
+    if (keep.length) this.sql.exec(`DELETE FROM snaps WHERE v < ?`, Math.min(...keep));
+    return true; }
   put(text) { text = String(text || ''); if (text.length > MAX_CAMPAIGN) return { error: 'too-big' };
-    this.sql.exec(`DELETE FROM chunks`);
-    for (let i = 0, s = 0; i < text.length; i += CHUNK, s++) this.sql.exec(`INSERT INTO chunks(seq, data) VALUES(?, ?)`, s, text.slice(i, i + CHUNK));
-    return { ok: true, size: text.length }; }
+    const last = this.versions()[0];
+    if (!last || this.now() - last.at >= SNAP_EVERY) this.snapshot();
+    this.write(text); return { ok: true, size: text.length }; }
   get() { return this.sql.exec(`SELECT data FROM chunks ORDER BY seq`).toArray().map((r) => r.data).join(''); }
-  clear() { this.sql.exec(`DELETE FROM chunks`); return { ok: true }; }
+  versions() { return this.sql.exec(`SELECT v, MIN(at) AS at, MIN(size) AS size FROM snaps GROUP BY v ORDER BY v DESC`).toArray(); }
+  snap(v) { return this.sql.exec(`SELECT data FROM snaps WHERE v=? ORDER BY seq`, v).toArray().map((r) => r.data).join(''); }
+  restore(v) { const t = this.snap(v); if (!t) return { error: 'notfound' }; this.snapshot(); this.write(t); return { ok: true, size: t.length }; }
+  clear() { this.sql.exec(`DELETE FROM chunks`); this.sql.exec(`DELETE FROM snaps`); return { ok: true }; }
 }

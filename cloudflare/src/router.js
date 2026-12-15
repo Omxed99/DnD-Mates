@@ -2,6 +2,11 @@
 import { handleApi, currentUser, json } from './api.js';
 
 export async function campaignFetch(core, req) {
+  const u = new URL(req.url);
+  if (u.pathname === '/versions') return json({ versions: core.versions() });
+  if (u.pathname === '/version') { const v = +u.searchParams.get('v') | 0;
+    if (req.method === 'POST') return json(core.restore(v));
+    const t = core.snap(v); return t ? new Response(t, { headers: { 'content-type': 'application/json' } }) : json({ error: 'notfound' }, 404); }
   if (req.method === 'GET') return new Response(core.get() || 'null', { headers: { 'content-type': 'application/json' } });
   if (req.method === 'PUT') return json(core.put(await req.text()));
   if (req.method === 'DELETE') return json(core.clear());
