@@ -1,0 +1,76 @@
+import tempfile,json
+exec(open(__import__('os').path.dirname(__import__('os').path.abspath(__file__))+'/e2e2.py').read().split("with sync_playwright")[0])
+PC="""{id:'%s',name:'%s',color:'#7aa7ff',x:%d,y:%d,owner:'MG',sheet:{hp:40,maxHp:40,ac:15,resist:[],vulnerable:[],immune:[],spells:%s,info:{classes:[{name:'%s',level:5}],abilities:{str:18,dex:12,con:14,int:16,wis:12,cha:16},saveProf:['wis','cha'],saves:{str:4,dex:1,con:2,int:3,wis:4,cha:6},prof:3,level:5,speed:30,skills:{athletics:1},items:%s,feats:[],spellDc:15,spellAtk:7,spellAb:'cha',mastery:['Maul'],slots:{max:[4,2,0,0,0,0,0,0,0],used:[0,0,0,0,0,0,0,0,0]}}}}"""
+MAUL="[{kind:'weapon',ref:'Maul',name:'Maul',equipped:true,cat:'martial',dice:'2d6',dtype:'bludgeoning',props:['heavy','two-handed'],mastery:'topple',qty:1}]"
+def log(pg,n=4): return pg.evaluate(f"[...document.querySelectorAll('#log .m')].slice(-{n}).map(m=>m.textContent)")
+def fx(pg,id): return pg.evaluate(f"fxOf(tokById('{id}')).map(f=>f.n+(f.es?'[es '+f.es.ab+' '+f.es.dc+']':'')+(f.esc?'[esc '+f.esc.dc+']':'')+(f.conc?'[conc]':''))")
+with sync_playwright() as p:
+    c=newctx(p,tempfile.mkdtemp());pg,errs=start(c);pg.wait_for_timeout(1200);pg.set_viewport_size({'width':1400,'height':900})
+    pg.click('#hTitle');pg.wait_for_timeout(300);pg.evaluate("$('#bPacks').click()");pg.set_input_files('#fPack',__import__('os').path.dirname(__import__('os').path.abspath(__file__))+'/../../../srd-5.2-pack.json');pg.wait_for_timeout(3500);pg.click('#pkX');pg.wait_for_timeout(300)
+    print('castable control',pg.evaluate("['hold-person','bless','command','web','sleep','haste','shield','hex','faerie-fire','entangle'].map(id=>id+':'+castable(getSpell(id))+':'+getSpell(id).shape)"))
+    sp="['hold-person','bless','command','web','ray-of-frost','guiding-bolt','haste','shield','sleep','shield-of-faith']"
+    pg.evaluate(f"send({{k:'add',defs:defsFor({sp}),t:{PC % ('w1','Wiz',50,50,sp,'wizard','[]')}}})")
+    pg.evaluate(f"send({{k:'add',t:{PC % ('f1','Pal',100,50,'[]','paladin',MAUL)}}})")
+    pg.evaluate("addMonster(CAT.monsters.find(m=>m.name==='Goblin Warrior')||CAT.monsters.find(m=>/Goblin/.test(m.name)));addMonster(CAT.monsters.find(m=>m.name==='Bugbear Warrior'))")
+    pg.wait_for_timeout(300)
+    ids=pg.evaluate("S.tokens.map(t=>t.id)");g,bb=ids[2],ids[3]
+    pg.evaluate(f"tokById('{g}').x=150;tokById('{g}').y=50;tokById('{bb}').x=150;tokById('{bb}').y=100;render()")
+    # --- Hold Person
+    pg.evaluate("selectToken(tokById('w1'));activateSpell(getSpell('hold-person'))");pg.wait_for_timeout(200)
+    pg.evaluate(f"addTarget(tokById('{g}'));acceptTargets()");pg.wait_for_timeout(200)
+    print('bar label',pg.evaluate("$('#cbTitle').textContent"))
+    pg.evaluate("rollSaves()");pg.wait_for_timeout(3500)
+    pg.evaluate(f"cast.saves['{g}'].pass=false;renderCast()");print('apply btn',pg.evaluate("$('#cbAuto').textContent"),pg.evaluate("!$('#cbAuto').hidden"))
+    pg.evaluate("$('#cbAuto').click()");pg.wait_for_timeout(500)
+    print('HOLD fx',fx(pg,g),'conc',pg.evaluate("JSON.stringify(tokById('w1').sheet.conc)"),log(pg,2))
+    print('paralyzed: autocrit',pg.evaluate(f"autoCritVs(tokById('f1'),tokById('{g}'))"),'mode',pg.evaluate(f"atkModeOf(tokById('f1'),tokById('{g}'),{{melee:true}})"))
+    # --- Bless on self + paladin
+    pg.evaluate("activateSpell(getSpell('bless'))");pg.wait_for_timeout(200)
+    pg.evaluate("addTarget(tokById('w1'));addTarget(tokById('f1'));acceptTargets()");pg.wait_for_timeout(200)
+    pg.evaluate("$('#cbAuto').click()");pg.wait_for_timeout(500)
+    print('BLESS',fx(pg,'f1'),fx(pg,'w1'),'conc now',pg.evaluate("JSON.stringify(tokById('w1').sheet.conc)"),'hold still on goblin?',fx(pg,g))
+    # --- Shield (self only)
+    pg.evaluate("activateSpell(getSpell('shield'))");pg.wait_for_timeout(300)
+    print('shield stage',pg.evaluate("cast&&cast.stage"),pg.evaluate("cast&&cast.targets"));pg.evaluate("$('#cbAuto').click()");pg.wait_for_timeout(400)
+    print('SHIELD ac',pg.evaluate("acOf(tokById('w1'))"),fx(pg,'w1'))
+    # --- Command grovel on bugbear
+    pg.evaluate("activateSpell(getSpell('command'))");pg.wait_for_timeout(200);pg.evaluate(f"addTarget(tokById('{bb}'));acceptTargets()");pg.wait_for_timeout(200)
+    print('pick visible',pg.evaluate("!$('#cbPickFx').hidden"),pg.evaluate("[...$('#cbPickFx').options].map(o=>o.value)"))
+    pg.evaluate("$('#cbPickFx').value='Grovel';$('#cbPickFx').dispatchEvent(new Event('change'))");pg.evaluate("rollSaves()");pg.wait_for_timeout(3500)
+    pg.evaluate(f"cast.saves['{bb}'].pass=false;renderCast();$('#cbAuto').click()");pg.wait_for_timeout(500)
+    print('COMMAND',fx(pg,bb),log(pg,1))
+    # --- Ray of Frost (hit)
+    pg.evaluate(f"removeFx('{bb}',fxOf(tokById('{bb}'))[0].id)");pg.wait_for_timeout(100)
+    pg.evaluate("activateSpell(getSpell('ray-of-frost'))");pg.wait_for_timeout(200);pg.evaluate(f"addTarget(tokById('{bb}'));acceptTargets();rollAttacks()");pg.wait_for_timeout(3500)
+    pg.evaluate("cast.entries[0].out='hit';renderCast();startRoll(false)");pg.wait_for_timeout(3500);pg.evaluate("$('#cbApply').click()");pg.wait_for_timeout(500)
+    print('RAY',fx(pg,bb),'speed',pg.evaluate(f"speedOf(tokById('{bb}'))"),'bless consumed? w1',fx(pg,'w1'))
+    print('errs so far',errs)
+    # --- Grapple by paladin on goblin
+    pg.evaluate(f"tokById('{g}').sheet.fx=[];tokById('{g}').sheet.info.abilities.str=1;tokById('{g}').sheet.info.abilities.dex=1;render()")
+    pg.evaluate("startStrike(tokById('f1'),manOpts()[0])");pg.evaluate(f"strikePick(tokById('{g}'))");pg.wait_for_timeout(200)
+    pg.screenshot(path='/tmp/r1.png')
+    pg.evaluate("strikeRoll()");pg.wait_for_timeout(3500)
+    print('GRAPPLE',fx(pg,g),log(pg,2),'K.res',pg.evaluate("K&&K.res"))
+    pg.evaluate("send({k:'move',id:'f1',x:100,y:150})");pg.wait_for_timeout(300)
+    print('dragged goblin pos',pg.evaluate(f"[tokById('{g}').x,tokById('{g}').y]"),'pal speed',pg.evaluate("speedOf(tokById('f1'))"))
+    pg.evaluate("strikeClose()")
+    # escape attempt
+    pg.evaluate(f"escapeFx(tokById('{g}'),fxOf(tokById('{g}')).find(f=>f.c==='grappled'))");pg.wait_for_timeout(3000);print('ESCAPE',log(pg,2),fx(pg,g))
+    # --- monster rider: bugbear grapples wizard
+    opts=pg.evaluate(f"strikeOpts(tokById('{bb}')).map(o=>o.name+' riders:'+JSON.stringify((o.riders||[]).map(r=>[r.c,r.esc,r.maxSize,r.opt])))");print('BUGBEAR opts',opts)
+    pg.evaluate("tokById('w1').x=100;tokById('w1').y=100;render()");pg.evaluate(f"const o=strikeOpts(tokById('{bb}')).find(o=>(o.riders||[]).length);o.hit=40;startStrike(tokById('{bb}'),o);strikePick(tokById('w1'))");pg.wait_for_timeout(200)
+    print('K before',pg.evaluate("K&&JSON.stringify({tg:K.tg,busy:K.busy,res:K.res,att:K.att.name})"),pg.evaluate("$('#stPanel').textContent.slice(0,200)"))
+    pg.evaluate("strikeRoll()");pg.wait_for_timeout(6000)
+    print('K after',pg.evaluate("K&&JSON.stringify({busy:K.busy,res:K.res})"))
+    print('RIDER on wiz',fx(pg,'w1'),'conc lost?',pg.evaluate("JSON.stringify(tokById('w1').sheet.conc)"),log(pg,3))
+    pg.evaluate("strikeClose()")
+    # --- Paladin maul topple + smite + bless + nonlethal on goblin
+    pg.evaluate(f"tokById('{g}').sheet.fx=[];tokById('{g}').sheet.hp=1;render()")
+    pg.evaluate("const o=strikeOpts(tokById('f1')).find(o=>o.name==='Maul');o.hit=40;startStrike(tokById('f1'),o)");pg.evaluate(f"strikePick(tokById('{g}'))")
+    pg.evaluate("K.smite='s1';K.nl=true;stRender()");pg.wait_for_timeout(200);pg.screenshot(path='/tmp/r2.png')
+    pg.evaluate("strikeRoll()");pg.wait_for_timeout(7000)
+    print('MAUL',log(pg,4),'goblin fx',fx(pg,g),'dead',pg.evaluate(f"tokById('{g}').sheet.dead"),'slots',pg.evaluate("tokById('f1').sheet.info.slots.used.slice(0,2)"))
+    # --- combat: repeated save for hold person on bugbear
+    pg.evaluate("strikeClose()");pg.evaluate(f"addFx('{bb}',{{c:'paralyzed',n:'Hold Person',es:{{ab:'wis',dc:30}},src:'w1'}})");pg.wait_for_timeout(100)
+    pg.evaluate(f"turnEnd('{bb}')");pg.wait_for_timeout(400);print('ES',log(pg,1),fx(pg,bb))
+    print('errs',errs);c.close()

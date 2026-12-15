@@ -2,6 +2,11 @@
 
 Animowany stół do gry ze znajomymi. Cała aplikacja to jeden plik `index.html`. DM tworzy pokój, a gracze dołączają przez link. Połączenie idzie bezpośrednio między przeglądarkami (PeerJS / WebRTC), bez własnego serwera.
 
+## Źródła i budowanie
+
+`index.html` jest składany ze źródeł w katalogu [`table/`](table/README.md): `node table/build.mjs`. Nie edytuj go ręcznie.
+Strona https://goblinvtt.com (konta, kampanie w chmurze, pokoje) to Worker Cloudflare z katalogu [`cloudflare/`](cloudflare/README.md); wdraża się sam po każdym merge do `main`.
+
 ## Publikacja na GitHub Pages (jednorazowo, ok. 5 minut)
 
 1. Załóż darmowe konto na github.com i zaloguj się.
@@ -19,7 +24,7 @@ Animowany stół do gry ze znajomymi. Cała aplikacja to jeden plik `index.html`
 
 ## Aktualizacja
 
-Gdy dostaniesz nowy `index.html`, wejdź w repozytorium → **Add file → Upload files**, przeciągnij nowy plik i kliknij **Commit changes**. Po minucie wszyscy mają nową wersję (czasem trzeba odświeżyć stronę z Ctrl+F5).
+Gdy chcesz wgrać nowy `index.html` ręcznie (bez Cloudflare), wejdź w repozytorium → **Add file → Upload files**, przeciągnij nowy plik i kliknij **Commit changes**. Po minucie wszyscy mają nową wersję (czasem trzeba odświeżyć stronę z Ctrl+F5).
 
 ## Przenosiny kampanii z pliku lokalnego (ważne!)
 

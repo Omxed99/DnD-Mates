@@ -1,0 +1,56 @@
+import tempfile,json
+exec(open(__import__('os').path.dirname(__import__('os').path.abspath(__file__))+'/e2e2.py').read().split("with sync_playwright")[0])
+SP="['fireball','magic-missile','hold-person']"
+PC="{id:'w',name:'Wiz',color:'#7aa7ff',x:%d,y:%d,owner:'MG',sheet:{hp:60,maxHp:60,ac:15,resist:[],vulnerable:[],immune:[],spells:"+SP+",info:{classes:[{name:'wizard',level:9}],abilities:{str:10,dex:16,con:14,int:18,wis:12,cha:10},saveProf:['int','wis'],prof:4,level:9,speed:30,skills:{},items:[{uid:'wd',ref:'wand-of-fireballs',name:'Wand of Fireballs',kind:'magic',equipped:true,attune:true,attuned:true,qty:1},{uid:'lb',kind:'weapon',ref:'Longbow',name:'Longbow',equipped:true,cat:'martial',dice:'1d8',dtype:'piercing',props:['heavy','two-handed'],ranged:true,range:'150/600',qty:1},{uid:'ar',ref:'ammo-arrow-plus1',name:'+1 Arrows',kind:'gear',ammo:'arrow',bonus:1,qty:3}],feats:[],spellAb:'int',spellDc:17,spellAtk:9,slots:{max:[4,3,3,3,1,0,0,0,0],used:[0,0,0,0,0,0,0,0,0]}}}}"
+L="[...document.querySelectorAll('#log .m')].slice(-3).map(m=>m.textContent)"
+with sync_playwright() as p:
+    c=newctx(p,tempfile.mkdtemp());pg,errs=start(c);pg.wait_for_timeout(1200);pg.set_viewport_size({'width':1400,'height':900})
+    pg.on('dialog',lambda d:d.accept('2') if d.type=='prompt' else d.accept())
+    pg.click('#hTitle');pg.wait_for_timeout(300);pg.evaluate("$('#bPacks').click()");pg.set_input_files('#fPack',__import__('os').path.dirname(__import__('os').path.abspath(__file__))+'/../../../srd-5.2-pack.json');pg.wait_for_timeout(3500);pg.click('#pkX');pg.wait_for_timeout(300)
+    pg.evaluate(f"send({{k:'add',defs:defsFor({SP}),t:{PC%(50,50)}}})")
+    pg.evaluate("['Goblin Boss','Adult Red Dragon','Mage'].forEach(n=>addMonster(CAT.monsters.find(m=>m.name===n)))");pg.wait_for_timeout(400)
+    gb,dr,mg=pg.evaluate("S.tokens.filter(t=>t.sheet.mon).map(t=>t.id)")
+    pg.evaluate(f"tokById('{gb}').x=100;tokById('{gb}').y=50;tokById('{dr}').x=400;tokById('{dr}').y=300;tokById('{mg}').x=600;tokById('{mg}').y=100;render()")
+    print('plans',pg.evaluate(f"[multiPlan(tokById('{gb}')).plan.map(o=>o.name),multiPlan(tokById('{dr}')).plan.map(o=>o.name),multiPlan(tokById('{mg}')).plan.map(o=>o.name)]"))
+    pg.evaluate(f"strikeMenu(tokById('{gb}'))");pg.wait_for_timeout(200);print('menu first',pg.evaluate("$('#tkPick .tpList button').textContent"))
+    pg.evaluate("$('#tkPick .tpList button').click()");pg.wait_for_timeout(200);pg.evaluate("strikePick(tokById('w'));K.opt.hit=30;strikeRoll()");pg.wait_for_timeout(5000)
+    print('after 1st',pg.evaluate("[K&&K.seq.length,K&&K.opt.name,$('#stPanel .stHead b').textContent]"))
+    pg.evaluate("K.opt.hit=30;strikeRoll()");pg.wait_for_timeout(5000);print('after 2nd',pg.evaluate(L)[-2:]);pg.evaluate("strikeClose()")
+    # monster spells
+    print('mage sc',pg.evaluate(f"JSON.stringify(monSc(tokById('{mg}').sheet.mon))"),'dragon',pg.evaluate(f"JSON.stringify(monSc(tokById('{dr}').sheet.mon))"))
+    pg.evaluate(f"selectToken(tokById('{mg}'))");pg.wait_for_timeout(200)
+    print('hud spells',pg.evaluate("[...document.querySelectorAll('#hud button')].map(b=>b.textContent).filter(x=>/Fireball|Cone|Fly|Invis/.test(x))"))
+    pg.evaluate(f"activateSpell(getSpell('fireball'));const c=tokenCenter(tokById('w'));drawAim(c.x,c.y);openCastBar()");pg.wait_for_timeout(300)
+    print('mage cast inputs',pg.evaluate("[$('#cbDc').value,castSlot]"));pg.evaluate("$('#cbCancel').click()")
+    # LR: wizard casts hold person at dragon, dragon fails
+    pg.evaluate(f"selectToken(tokById('w'));activateSpell(getSpell('hold-person'));addTarget(tokById('{dr}'));acceptTargets();rollSaves()");pg.wait_for_timeout(3500)
+    pg.evaluate(f"cast.saves['{dr}'].pass=false;renderCast();$('#cbAuto').click()");pg.wait_for_timeout(700)
+    print('LR prompt',pg.evaluate("[...document.querySelectorAll('.rxBox')].map(b=>b.textContent.slice(0,90))"))
+    pg.evaluate("[...document.querySelectorAll('.rxBox .primary')].pop().click()");pg.wait_for_timeout(800)
+    print('after LR',pg.evaluate(f"[fxOf(tokById('{dr}')).map(f=>f.n),lrLeft(tokById('{dr}'))]"),pg.evaluate(L)[-2:])
+    # lair + surprise + ready
+    pg.evaluate("cbCreate()");pg.wait_for_timeout(200);pg.click('#bCombat');pg.wait_for_timeout(300)
+    pg.evaluate("$('#cbSurF').click()");pg.wait_for_timeout(300);print('surprised',pg.evaluate("S.tokens.filter(t=>fxOf(t).some(f=>f.surprised)).map(t=>t.name)"))
+    pg.evaluate("window.prompt=(q,d)=>/Name|Nazwa/.test(q)?'Dragon Lair':'Tremor. The ground shakes|Magma. Fire erupts';addLair()");pg.wait_for_timeout(500)
+    pg.evaluate("cbRoll('all')");pg.wait_for_timeout(300)
+    print('order',pg.evaluate("S.combat.l.map(x=>tokById(x.id).name+':'+Math.round(x.i))"))
+    pg.evaluate("cbBegin()");pg.wait_for_timeout(1200)
+    lair=pg.evaluate("S.tokens.find(t=>t.sheet.lair).id")
+    print('lair acts',pg.evaluate(f"tokById('{lair}').sheet.mon.actions"))
+    pg.evaluate("cbSend(Object.assign({},S.combat,{t:S.combat.l.findIndex(x=>x.id==='w')}));selectToken(tokById('w'));turnStart('w')");pg.wait_for_timeout(500)
+    pg.evaluate("window.prompt=()=>'when the dragon lands'");pg.evaluate("[...document.querySelectorAll('#actBar .abBtn')].find(b=>/Ready/.test(b.textContent)).click()");pg.wait_for_timeout(400)
+    print('ready',pg.evaluate("fxOf(tokById('w')).map(f=>f.n)"),pg.evaluate("[...document.querySelectorAll('#actBar .abBtn')].map(b=>b.textContent).filter(x=>/Ready|Przyg/.test(x))"))
+    # ammo
+    pg.evaluate(f"const o=pcStrikeOpts(tokById('w')).find(o=>o.name==='Longbow');startStrike(tokById('w'),o);K.uses='free';strikePick(tokById('{gb}'))");pg.wait_for_timeout(200)
+    print('ammo select',pg.evaluate("[...document.querySelectorAll('#stPanel select')].map(s=>[...s.options].map(o=>o.text).join('/'))"))
+    pg.evaluate("const s=[...document.querySelectorAll('#stPanel select')].find(s=>/Arrows/.test(s.textContent));s.value='ar';s.dispatchEvent(new Event('change'))");pg.wait_for_timeout(200)
+    print('hit with +1',pg.evaluate("K.opt.hit"));pg.evaluate("strikeRoll()");pg.wait_for_timeout(5000);pg.evaluate("strikeClose()")
+    print('arrows left',pg.evaluate("tokById('w').sheet.info.items.find(i=>i.uid==='ar').qty"))
+    pg.evaluate("cbEnd()");pg.wait_for_timeout(500);print('recovered',pg.evaluate(L)[-3:])
+    # wand
+    pg.evaluate("window.open=()=>null;openSheets(tokById('w'))");pg.wait_for_timeout(800);pg.evaluate("pgTab('items')");pg.wait_for_timeout(200)
+    print('charge row',pg.evaluate("document.querySelector('.pgCharge')&&document.querySelector('.pgCharge').textContent"))
+    pg.evaluate("window.prompt=()=>'2';[...document.querySelectorAll('.pgCharge .pgUse')][0].click()");pg.wait_for_timeout(800)
+    print('wand cast',pg.evaluate("[castSpell&&castSpell.name,castSlot,$('#cbDc').value,tokById('w').sheet.info.items.find(i=>i.uid==='wd').ch]"),pg.evaluate(L)[-1])
+    pg.evaluate("longRestTok(tokById('w'))");pg.wait_for_timeout(400);print('recharge',pg.evaluate("tokById('w').sheet.info.items.find(i=>i.uid==='wd').ch"),pg.evaluate(L)[-2:])
+    print('errs',errs);c.close()

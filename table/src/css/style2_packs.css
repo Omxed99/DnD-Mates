@@ -1,0 +1,28 @@
+
+/* okno paczek: szerokie, dwie kolumny (źródła | katalog), każda przewija się osobno */
+#packModal .libp{width:min(1240px,96vw);height:min(900px,92vh);max-height:none;display:grid;grid-template-columns:minmax(300px,400px) minmax(0,1fr);grid-template-rows:auto auto auto minmax(0,1fr) auto;column-gap:18px;row-gap:10px;align-items:start}
+#packModal .libh,#packModal #pkHint,#packModal .srdAttr{grid-column:1/-1}
+#packModal #pkList{grid-column:1;grid-row:3/5;align-self:stretch;max-height:none!important;min-height:0;overflow:auto;padding-right:4px;border-right:1px solid var(--line)}
+#packModal .row2{grid-column:2;grid-row:3;flex-wrap:wrap}
+#packModal #catList{grid-column:2;grid-row:4;align-self:stretch;min-height:0;scrollbar-width:thin}
+#packModal .pkHead{position:sticky;top:0;z-index:1;background:var(--panel);padding-bottom:6px;display:flex;flex-direction:column;gap:2px}
+#packModal .pk.pkSrc{padding:6px 4px;border-bottom:1px solid var(--line)}
+#packModal .pkTxt{display:flex;flex-direction:column;min-width:0}
+#packModal .pkTxt b{overflow-wrap:anywhere}
+#packModal .pkLeg{display:inline-block;margin-left:6px;padding:0 6px;border-radius:8px;font-size:11px;font-weight:600;background:var(--line);color:var(--mute);vertical-align:1px}
+@media (max-width:900px){
+  #packModal .libp{height:94vh;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(90px,32%) auto minmax(0,1fr) auto}
+  #packModal #pkList{grid-column:1;grid-row:3;border-right:0;border-bottom:1px solid var(--line)}
+  #packModal .row2{grid-column:1;grid-row:4}
+  #packModal #catList{grid-column:1;grid-row:5}
+}
+/* wybór starszych książek (Legacy) */
+#lgPick{position:fixed;inset:0;background:rgba(8,10,16,.75);display:grid;place-items:center;z-index:40}
+#lgPick .lgBox{width:min(760px,94vw);height:min(820px,90vh);max-height:none}
+#lgPick .lgBar{display:flex;gap:8px}#lgPick .lgBar input{flex:1}
+#lgPick .lgList{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:2px;padding-right:4px}
+#lgPick .lgList h4{margin:10px 0 4px;position:sticky;top:0;background:var(--panel)}
+#lgPick .lgRow{display:flex;gap:10px;align-items:center;padding:4px 6px;border-radius:6px;cursor:pointer}
+#lgPick .lgRow:hover{background:var(--line)}
+#lgPick .lgRow span{flex:1}#lgPick .lgRow small{color:var(--mute)}
+#lgPick .lgFoot{display:flex;justify-content:flex-end;gap:8px}

@@ -1,0 +1,27 @@
+import tempfile
+exec(open(__import__('os').path.dirname(__import__('os').path.abspath(__file__))+'/e2e2.py').read().split("with sync_playwright")[0])
+ok=[];bad=[]
+def chk(n,c,i=''):
+    (ok if c else bad).append(n);print(('  OK  ' if c else '  FAIL ')+n+('' if c else '  -> '+str(i)))
+with sync_playwright() as p:
+    c=newctx(p,tempfile.mkdtemp());pg,errs=start(c);pg.wait_for_timeout(1200)
+    print('== paczka portretów GoblinVTT')
+    r=pg.evaluate("(async()=>(await artPacks()).filter(p=>p.builtin).map(p=>[p.id,p.items.length]))()")
+    chk('paczka „goblin” jest pierwsza wśród wbudowanych',r and r[0]==['bi-goblin',309],r)
+    pg.wait_for_function("typeof CAT!=='undefined'&&CAT.monsters&&CAT.monsters.length>300",timeout=20000)
+    miss=pg.evaluate("""(async()=>{const out=[];for(const m of CAT.monsters){const f=await artFind({name:m.name+' 1',sheet:{mon:{name:m.name}}});if(!f||f.p.id!=='bi-goblin')out.push(m.name)}return out})()""")
+    chk('każdy potwór SRD dostaje portret z paczki GoblinVTT',miss==[],miss[:10])
+    r=pg.evaluate("""(async()=>{const q=async n=>(await artFind({name:n,sheet:{mon:{name:n}}})).it.k;return [await q('Ancient Red Dragon'),await q('Black Dragon Wyrmling'),await q('Flying Sword'),await q('Goblin Boss'),await q('Will-o’-Wisp')]})()""")
+    chk('dopasowania: smoki wg koloru, aliasy, apostrof',r==['red-dragon','black-dragon','animated-flying-sword','goblin-boss','will-o-wisp'],r)
+    bads=pg.evaluate("""(async()=>{const p=(await artPacks()).find(p=>p.id==='bi-goblin');const out=[];await Promise.all(p.items.map(async it=>{const r=await fetch(p.base+it.k+'.webp');if(!r.ok)out.push(it.k)}));return out})()""")
+    chk('wszystkie 309 obrazków istnieje',bads==[],bads[:5])
+    print('== żeton')
+    pg.evaluate("addMonster(CAT.monsters.find(m=>m.name==='Owlbear'))")
+    pg.wait_for_function("S.tokens.some(t=>/Owlbear/.test(t.name)&&t.img)",timeout=15000)
+    t=pg.evaluate("(()=>{const t=S.tokens.find(t=>/Owlbear/.test(t.name));return [t.art&&t.art.p,t.art&&t.art.k,t.img.slice(0,15)]})()")
+    chk('nowy żeton potwora dostaje portret automatycznie',t==['bi-goblin','owlbear','data:image/webp'],t)
+    a=pg.evaluate("""(async()=>{const im=new Image();im.src='art/goblin/owlbear.webp';await im.decode();const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');x.drawImage(im,0,0);const d=x.getImageData(0,0,256,256).data;return [d[3],d[(128*256+128)*4+3]]})()""")
+    chk('portret ma przezroczyste tło (róg) i pełny środek',a[0]<10 and a[1]>250,a)
+    chk('brak błędów strony',not errs,errs[:3])
+    c.close()
+print('RESULT',len(ok),'ok',len(bad),'fail',bad)

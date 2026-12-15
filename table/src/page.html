@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GoblinVTT</title>
+<style>@@CSS@@</style>
+</head>
+<body>
+<header id="hdr">
+  <div id="hdrTop">
+    <h1 id="hTitle">GoblinVTT <span class="care host-only" style="display:inline-block">▸</span></h1>
+    <span id="status"></span>
+    <button id="bSnd" data-it="sndTitle" style="padding:2px 8px">🔊</button>
+    <button id="bMusic" data-it="musicT" style="padding:2px 8px">🎵</button>
+    <select class="langSel" aria-label="Language"><option value="en">English</option><option value="pl">Polski</option></select>
+  </div>
+  <div id="hdrTools">
+    <button id="bLink" data-i="copyLink"></button>
+    <span class="host-only" style="display:contents">
+      <button id="bLib" data-i="maps"></button>
+      <button id="bPacks" data-i="packs"></button>
+      <label><span data-i="grid"></span> <input id="gSize" type="number" min="20" max="200" value="50" style="width:64px"></label>
+      <button id="bExp" data-i="export"></button>
+      <label class="btn"><span data-i="import"></span><input id="fImp" type="file" accept=".json" hidden></label>
+      <button id="bTok" data-i="addToken"></button>
+      <button id="bNewPc" data-i="newPc"></button>
+      <label><span data-i="ruler"></span>
+        <select id="rulerVis">
+          <option value="all" data-i="rulerAll"></option>
+          <option value="dm" data-i="rulerDm"></option>
+        </select>
+      </label>
+    </span>
+  </div>
+</header>
+<div id="stage"><div id="map"></div>
+<div id="tools">
+  <button id="bZoom" data-it="zoomTitle">%</button>
+  <div id="zoomFly" hidden>
+    <span id="zv">100%</span>
+    <input id="zoom" type="range" min="0" max="100" step="0.1" value="33.3" data-it="zoomDrag" data-ia="zoom">
+  </div>
+  <button id="bHand" data-it="hand"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACIAAAAwCAYAAAB0WahSAAADVUlEQVR42u3ZO6gcVRgH8N+c3RB8RNBo5wMUqygSX6DgtdVCjCI2phKjWIhV9BIFLUQRQcRKsAgIEhE08QHaWigoGF8IpgloY+EtBBNN7r2zY5HvxOMy+5jdu6tFPrjMzpk5Z/7ne/7Pd6u1tTUzSsIAKziIK/EbHsXHxfOppJoRSBXX8/E9rsYm+ljDrgBVxV8zCVSaURt58asCRINegLkUNxXv1QGiKjYwF5BevF/FzgWApvhAVYzl8VuwuxibC0i5swbrLWYq79dxMT7DVziKw9gxSjNpSqdscHcs/CWeK3bfJiewituxESbbg32FGf8l/SnMMcDN+LB4/1b8hbdGOPFFuCPm5jVq3IlXC7OdNWWa0ikfChCnY4c17o2oGRdVqbjvYXuxwaYwdZrWR7YXKu0VC1Udo21Q+NBOXJ81ljouMK/kDTyBH/EdvsaufscENq+cwDV4vdjgDTicLFdOhaM34Wu5DFy7bCCKaCkduvkvgLSC+78AcQ7IOSCLBlLNkACrrQYyiKTUJvUYilBvNZDzcNmIZxeMoBhVzNOVj4wDvxuftmRMwep3tGz2HtxVFMBWIGkSr2yppDtHPLtkxPiFo3wlk+FUkJReB+00M4w34/joAFfEUaDuSKq7jo+MmsvxAX7CsSDGmWtWy8ojfbwdx8Z8cns+PHt1RmeeGcjKkDk28XTcPxXXhWfgFB8uT2rbYmw/XgsznV4GkGfjWg9pahNP4oUiHBfmM7kb8CYeKU70ZRpfSmFMER2P44tCE+XzukOSmwtIEx97AD8HmHoog1bLAJLV/yvuw8kJB+yF8pE6NPEN9i7TJG00YDNC9wgOtJhoqQwtg3kJh1qcd1FSp5bquBkA90X96evQHewo2fS/pBEPq3DaB/HHhNI+j2TqcTSN4ZV9/IDHFui8mRaM7QZkfzmElxfgL7nnchxHJqXvnPJX8V4A29gqBw0g+3EyTeFMmSLsxScFmGYOB92Idd7A++ilKSc20WTZ40y/dJt/eq9NRy2I+QejxnXqoeVIWsf9QZj+LOpQ2QwenjcoAPTi9zN4uCTtqaNKM+N/BTfi3QJQ0t6FzhX+FD7CbXhx+Pgy638nygi6LvLNSvwuzzS/O9M9/Bzv4NshzZyVvwEepeVixi7UkgAAAABJRU5ErkJggg==" alt=""></button>
+  <button id="bPing" data-it="ping">!</button>
+  <button id="bRuler" data-it="rulerTool">📏</button>
+</div>
+<div id="hud" hidden>
+  <div class="hudHead"><b id="hudName"></b><button id="hudClose" data-ia="close">×</button></div>
+  <div class="hudRow">HP <input id="hudHp" type="number" aria-label="HP">/<span id="hudMaxHp"></span> &nbsp; AC <span id="hudAc"></span></div>
+  <div id="hudInfo"></div>
+  <div id="hudSlots"></div>
+  <div class="hudRest" id="hudRest"><button id="hudLvl" data-i="levelUp"></button><button id="hudLong" data-i="longRest"></button><button id="hudShort" data-i="shortRest"></button></div>
+  <div class="hudSpells" id="hudSpells"></div>
+  <button id="hudEdit" data-i="sheet"></button>
+</div>
+<div id="castBar" hidden>
+  <b id="cbTitle"></b>
+  <label id="cbSlotWrap" hidden style="font-size:13px;color:var(--mute)"><span data-i="slotLevel"></span> <select id="cbSlot"></select></label>
+  <div id="cbPick" hidden><div id="cbPickList" class="cbDice"></div><small id="cbPickHint" style="color:var(--mute)"></small></div>
+  <div id="cbAtkBox" class="cbRow" hidden><span data-i="atkBonus"></span> <input id="cbAtk" type="number" min="-5" max="30" value="5"> <select id="cbAtkMode"><option value="n" data-i="mNormal"></option><option value="a" data-i="adv"></option><option value="d" data-i="dis"></option></select> <button id="cbAtks" data-i="rollAttacks"></button></div>
+  <div id="cbSaveBox" class="cbRow" hidden><span data-i="saveDc"></span> <input id="cbDc" type="number" min="1" max="30" value="13"> <select id="cbSaveMode"><option value="n" data-i="mNormal"></option><option value="a" data-i="adv"></option><option value="d" data-i="dis"></option></select> <button id="cbSaves" data-i="rollSaves"></button></div>
+  <table id="cbSaveTbl"></table>
+  <div id="cbRoll" hidden>
+    <div id="cbDice" class="cbDice"></div>
+    <div class="cbRow"><span id="cbRerHint"></span> <input id="cbRerN" type="number" min="0" max="20" value="0" aria-label="max rerolls"> <button id="cbRer"></button>
+      <label><input id="cbEA" type="checkbox"> <span data-i="elemAdept"></span></label></div>
+    <div><span data-i="total"></span>: <b id="cbTotal"></b> &nbsp; <button id="cbApply" data-i="cbApply"></button></div>
+  </div>
+  <div class="cbBtns">
+    <button id="cbAccept" data-i="accept" hidden></button>
+    <button id="cbAuto" data-i="cbAuto"></button>
+    <button id="cbManual" data-i="cbManual"></button>
+    <button id="cbCancel" data-i="cbCancel"></button>
+  </div>
+  <small style="color:var(--mute)" data-i="lockHint"></small>
+</div>
+</div>
+<aside>
+  <div id="log"></div>
+  <div class="dice" id="dice"></div>
+  <div class="row"><input id="expr" data-ip="rollPh" data-ia="rollAria"><button id="bRoll" data-i="roll"></button></div>
+  <div class="row"><input id="chat" data-ip="chatPh" data-ia="chatAria"><button id="bChat" data-i="send"></button></div>
+</aside>
+<div id="musicPanel" class="off">
+  <div class="mpHead"><b data-i="music"></b><span id="mpNow" class="smd"></span><button id="mpMin">–</button><button id="mpX">×</button></div>
+  <button id="mpUnlock" data-i="mpUnlock" hidden></button>
+  <div id="mpPlayer"><div id="mpYt"></div><div id="mpSp"></div></div>
+  <div id="mpNote" class="smd"></div>
+  <div class="mpBody">
+    <div class="host-only mpDm">
+      <div class="mpRow"><input id="mpUrl" data-ip="mpUrlPh"><button id="mpGo" data-i="mpPlayAll"></button><button id="mpStop" data-i="mpStop"></button></div>
+      <div class="mpRow" id="mpYtCtl" hidden><button id="mpPrev">⏮</button><button id="mpPlay">▶</button><button id="mpNext">⏭</button><input id="mpSeek" type="range" min="0" max="1" value="0"><span id="mpTime" class="smd"></span><label class="smd"><input type="checkbox" id="mpLoop"> <span data-i="loop"></span></label></div>
+      <h4 data-i="scenes"></h4><div id="mpScenes" class="mpScenes"></div>
+      <div class="mpRow"><input id="mpSceneName" data-ip="sceneName"><button id="mpSave" data-i="saveScene"></button></div>
+      <div class="smd" data-i="scenesHint"></div>
+    </div>
+    <div class="player-only smd" data-i="mpDmOnly"></div>
+    <h4 data-i="ambT"></h4><div id="mpAmb" class="mpAmb"></div>
+    <div class="mpRow mpVol"><label><span data-i="volM"></span> <input id="mpVolM" type="range" min="0" max="100"></label><label><span data-i="volA"></span> <input id="mpVolA" type="range" min="0" max="100"></label><label><input id="mpMute" type="checkbox"> <span data-i="mute"></span></label></div>
+  </div>
+</div>
+<div id="sheetModal" hidden><div class="pgWrap">
+  <div class="pgChars" id="pgChars"></div>
+  <div class="pgHead"><div class="pgAv" id="pgAv"></div><div class="pgId"><h1 id="smName"></h1><div id="smSub"></div></div>
+    <div class="pgBtns"><span id="pgMode" class="pgMode" data-it="rollModeHint"><small data-i="rollMode"></small><button data-m="a" data-i="adv"></button><button data-m="d" data-i="dis"></button></span>
+      <button id="pgShort" data-i="shortRest"></button><button id="pgLong" data-i="longRest"></button><button id="pgLvl" data-i="levelUp"></button><button id="pgPop" data-i="popOut"></button><button id="smClose" data-i="close"></button></div></div>
+  <div class="pgTop">
+    <div id="pgAbil" class="pgAbil"></div>
+    <div id="smChips" class="pgChips"></div>
+    <div class="pgHp">
+      <div class="pgHeal"><button id="pgHealB" class="ok" data-i="heal"></button><input id="pgAmt" type="number" min="0"><button id="pgDmgB" class="bad" data-i="dmgB"></button></div>
+      <div class="pgHpN"><label><small data-i="curHp"></small><input id="smHp" type="number"></label><span>/</span><label><small>Max</small><input id="smMaxHp" type="number"></label><label><small data-i="tempHp"></small><input id="pgTemp" type="number" min="0"></label></div>
+      <small class="pgCap" data-i="hitPoints"></small>
+    </div>
+  </div>
+  <div class="pgBody">
+    <div class="pgCol">
+      <section class="pgCard"><h3 data-i="savesH"></h3><div id="pgSaves" class="pgSaves"></div></section>
+      <section class="pgCard"><h3 data-i="sensesH"></h3><div id="pgSenses"></div></section>
+      <section class="pgCard"><h3 data-i="defensesH"></h3><div id="pgDef" class="smd"></div></section>
+    </div>
+    <div class="pgCol"><section class="pgCard pgSkillCard"><h3 data-i="skillsH"></h3><div id="pgSkills"></div></section></div>
+    <div class="pgMain">
+      <div class="pgAcRow"><label class="pgShield"><small data-i="armorClass"></small><input id="smAc" type="number"></label><button id="pgInit" class="pgShield"><small data-i="init"></small><b id="pgInitV"></b></button>
+        <div class="pgAcInfo"><div id="pgAcNote" class="smd"></div><button id="pgAcAuto" data-i="acAutoB" hidden></button></div></div>
+      <nav class="pgTabs"><button data-tab="actions" data-i="tActions"></button><button data-tab="spells" data-i="tSpellsT"></button><button data-tab="items" data-i="tItems"></button><button data-tab="features" data-i="tFeatures"></button><button data-tab="build" data-i="tBuild"></button></nav>
+      <div class="pgPane" data-pane="actions" id="pgActions"></div>
+      <div class="pgPane" data-pane="spells" id="pgSpells"></div>
+      <div class="pgPane" data-pane="items" id="pgItems"></div>
+      <div class="pgPane" data-pane="features" id="pgFeat"></div>
+      <div class="pgPane" data-pane="build">
+        <div id="smChar" class="smSec"></div>
+        <div id="smBook" class="smSec"></div>
+        <details class="shCard"><summary data-i="resTitle"></summary><div id="smTypes"></div></details>
+        <details class="shCard"><summary data-i="otherSpells"></summary><div id="smSpells"></div></details>
+        <button id="smSave" data-i="saveSheet"></button>
+      </div>
+    </div>
+  </div>
+  <div id="pgToast"></div>
+</div></div>
+<div id="pcWiz" hidden><div class="libp">
+  <div class="libh"><h1 data-i="newPc"></h1><button id="wzClose" data-i="close"></button></div>
+  <div class="wzSteps" id="wzSteps"></div>
+  <div id="wzBody"></div>
+  <div class="wzNav"><button id="wzBack"></button><button id="wzNext"></button></div>
+</div></div>
+<div id="lib" hidden><div class="libp">
+  <div class="libh"><h1 data-i="libTitle"></h1><label class="btn"><span data-i="addMaps"></span><input id="fMap" type="file" accept="image/*" multiple hidden></label><button id="libX" data-i="close"></button></div>
+  <div id="libg"></div>
+</div></div>
+<div id="packModal" hidden><div class="libp">
+  <div class="libh"><h1 data-i="packs"></h1><label class="btn"><span data-i="importPack"></span><input id="fPack" type="file" accept=".json" multiple hidden></label><button id="pkX" data-i="close"></button></div>
+  <div id="pkList"></div>
+  <div class="row2" style="margin:0"><div class="tabs" id="catTabs"></div><input id="catQ" data-ip="search" data-ia="searchAria" style="flex:1;min-width:120px"></div>
+  <div id="catList"></div>
+</div></div>
+<div id="fx"><span></span></div>
+<div id="diceFx" hidden></div>
+<div id="start"><div>
+  <h1>GoblinVTT</h1>
+  <select class="langSel" aria-label="Language"><option value="en">English</option><option value="pl">Polski</option></select>
+  <input id="nick" data-ip="yourName" maxlength="20">
+  <button id="go"></button>
+  <div id="hint" style="color:var(--mute);font-size:13px"></div>
+</div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+<script>@@JS@@</script>
+</body>
+</html>
