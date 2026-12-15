@@ -36,6 +36,8 @@
           <label><span data-t="newPass"></span><input name="nw" type="password" autocomplete="new-password" minlength="8"></label><button data-t="changePass"></button><div class="err" id="passErr"></div></form>
         <div class="card stack" id="loginsC"><b data-t="logins"></b><div id="loginsL" class="stack"></div><p class="small" data-t="linkHint"></p></div>
       </div>
+      <div class="card stack" style="margin-top:16px"><b data-t="backupH"></b><p class="small" data-t="backupLead"></p>
+        <div class="row" style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn" href="/api/backup" download data-t="backupGet"></a><label class="btn" style="cursor:pointer"><span data-t="backupLoad"></span><input type="file" id="bkFile" accept=".json,application/json" hidden></label></div></div>
       <p style="margin-top:18px"><button class="danger" id="bDelAcct" data-t="delAcct"></button></p>
     </section>
     <section class="block" id="adminS" style="padding-top:20px" hidden><h2 data-t="admin" style="font-size:24px"></h2>
@@ -69,11 +71,12 @@ async function list() {
   if (!cs.length) { L.innerHTML = `<div class="empty" style="grid-column:1/-1">${esc(t('noCamps'))}</div>`; return; }
   L.innerHTML = cs.map((c) => `<div class="camp" data-id="${esc(c.id)}"><h3>${esc(c.name)}</h3>
     <div class="meta">${c.size ? `${esc(t('updated'))}: ${esc(fmtDate(c.updated))} · ${esc(t('size'))} ${esc(fmtSize(c.size))}` : esc(t('never'))}</div>
-    <div class="row"><a class="btn primary" href="/table?c=${encodeURIComponent(c.id)}">${esc(t('open'))}</a><button data-a="ren">${esc(t('rename'))}</button><button class="danger" data-a="del">${esc(t('del'))}</button></div></div>`).join('');
+    <div class="row"><a class="btn primary" href="/table?c=${encodeURIComponent(c.id)}">${esc(t('open'))}</a><button data-a="ren">${esc(t('rename'))}</button><button data-a="ver">${esc(t('versions'))}</button><button class="danger" data-a="del">${esc(t('del'))}</button></div></div>`).join('');
   L.querySelectorAll('.camp').forEach((el) => {
     const id = el.dataset.id, name = cs.find((c) => c.id === id).name;
     el.querySelector('[data-a=ren]').onclick = async () => { const n = prompt(t('renameQ'), name); if (n && n.trim()) { await api('/api/campaigns/' + id, { method: 'PATCH', body: { name: n.trim() } }); list(); } };
     el.querySelector('[data-a=del]').onclick = async () => { if (confirm(t('delQ', name))) { await api('/api/campaigns/' + id, { method: 'DELETE' }); list(); } };
+    el.querySelector('[data-a=ver]').onclick = () => versions('campaigns', id, name, list);
   });
 }
 async function chars() {
@@ -83,9 +86,36 @@ async function chars() {
     return `<div class="camp" data-id="${esc(c.id)}"><h3>${esc(c.name)}</h3>
     <div class="meta">${esc([s.cls, s.species].filter(Boolean).join(' · ') || '—')}${s.maxHp ? ` · HP ${s.hp}/${s.maxHp}` : ''}${s.ac ? ` · AC ${s.ac}` : ''}</div>
     <div class="meta">${esc(t('updated'))}: ${esc(fmtDate(c.updated))}</div>
-    <div class="row"><a class="btn primary" href="/table?pc=${encodeURIComponent(c.id)}">${esc(t('openSheet'))}</a><button class="danger" data-a="del">${esc(t('del'))}</button></div></div>`; }).join('');
+    <div class="row"><a class="btn primary" href="/table?pc=${encodeURIComponent(c.id)}">${esc(t('openSheet'))}</a><button data-a="ver">${esc(t('versions'))}</button><button class="danger" data-a="del">${esc(t('del'))}</button></div></div>`; }).join('');
   L.querySelectorAll('.camp').forEach((el) => { const c = cs.find((x) => x.id === el.dataset.id);
-    el.querySelector('[data-a=del]').onclick = async () => { if (confirm(t('delCharQ', c.name))) { await api('/api/characters/' + c.id, { method: 'DELETE' }); chars(); } }; });
+    el.querySelector('[data-a=del]').onclick = async () => { if (confirm(t('delCharQ', c.name))) { await api('/api/characters/' + c.id, { method: 'DELETE' }); chars(); } };
+    el.querySelector('[data-a=ver]').onclick = () => versions('characters', c.id, c.name, chars); });
+}
+/* --- poprzednie wersje (codzienne kopie) --- */
+async function versions(kind, id, name, refresh) {
+  let d = $('#verDlg'); if (!d) { d = document.createElement('dialog'); d.id = 'verDlg'; document.body.append(d); }
+  d.innerHTML = `<div class="dlg stack"><h2></h2><p class="small"></p><div class="stack" id="verL"></div><button id="verX"></button></div>`;
+  d.querySelector('h2').textContent = t('versionsH', name); d.querySelector('p').textContent = t('versionsLead'); d.querySelector('#verX').textContent = t('close');
+  d.querySelector('#verX').onclick = () => d.close(); if (!d.open) d.showModal();
+  const r = await api(`/api/${kind}/${id}/versions`); const L = d.querySelector('#verL'), vs = r.versions || [];
+  if (!vs.length) { L.innerHTML = `<p class="small">${esc(t('noVersions'))}</p>`; return; }
+  vs.forEach((v) => { const row = document.createElement('div'); row.className = 'invItem';
+    row.innerHTML = `<div><b>${esc(fmtDate(v.at))}</b><div class="small">${esc(fmtSize(v.size))}</div></div>`;
+    const b = document.createElement('button'); b.textContent = t('restore');
+    b.onclick = async () => { if (!confirm(t('restoreQ', name, fmtDate(v.at)))) return; const x = await api(`/api/${kind}/${id}/versions/${v.v}/restore`, { method: 'POST' });
+      if (x.ok) { toast(t('restored')); d.close(); refresh(); } else toast(t('eNet')); };
+    row.append(b); L.append(row); });
+}
+/* --- kopia wszystkiego: pobranie i wczytanie z pliku --- */
+async function backupLoad(file) {
+  let b; try { b = JSON.parse(await file.text()); } catch (e) { return toast(t('backupBad')); }
+  if (!b || b.goblinvtt !== 'backup' || !Array.isArray(b.campaigns)) return toast(t('backupBad'));
+  let nc = 0, nh = 0, skip = 0;
+  for (const c of b.campaigns) { const r = await api('/api/campaigns', { method: 'POST', body: { name: String(c.name || '').slice(0, 30) + t('copySuffix') } });
+    if (!r.ok) { skip++; continue; } if (c.data) await api(`/api/campaigns/${r.campaign.id}/data`, { method: 'PUT', body: c.data }); nc++; }
+  for (const c of b.characters || []) { const r = await api('/api/characters', { method: 'POST', body: { name: c.name, tok: c.tok, summary: c.summary } });
+    if (!r.ok) { skip++; continue; } if (c.data) await api('/api/characters/' + r.character.id, { method: 'PUT', body: { name: c.name, tok: c.tok, summary: c.summary, data: c.data } }); nh++; }
+  toast(t('backupDone', nc, nh) + (skip ? ' ' + t('backupSkip', skip) : '')); list(); chars();
 }
 async function verifyBanner() {
   if (me.verified || !me.hasPw) return; const pv = await providers(); if (!pv.mail) return;
@@ -162,6 +192,7 @@ function start() {
     const r = await api('/api/password', { method: 'POST', body: { oldKey, newKey } });
     if (r.ok) { if (r.user) me = r.user; pf.old.closest('label').hidden = false; err.className = 'ok'; err.textContent = t('passChanged'); pf.reset(); } else err.textContent = t({ locked: 'eLocked', bad: 'eOldPass', 'oauth-only': 'eOauthOnly' }[r.error] || 'eNet'); };
   logins(); linkResult(); adminPanel();
+  $('#bkFile').onchange = (e) => { const f = e.target.files[0]; if (f) backupLoad(f); e.target.value = ''; };
   $('#bDelAcct').onclick = async () => { if (confirm(t('delAcctQ'))) { await api('/api/account', { method: 'DELETE' }); location.href = '/'; } };
 }
 </script>

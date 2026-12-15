@@ -177,6 +177,29 @@ export async function handleApi(req, env, deps) {
     for (const id of r.campaigns || []) await deps.camp(id).fetch(new Request('https://camp/data', { method: 'DELETE' }));
     return json({ ok: true }, 200, { 'Set-Cookie': setCookie(COOKIE, '', 0, secure) });
   }
+  /* --- kopia wszystkiego (kampanie i postacie tego konta) do pobrania --- */
+  if (p === '/api/backup' && m === 'GET') {
+    const out = { goblinvtt: 'backup', v: 1, exported: deps.now ? deps.now() : Date.now(), account: { name: user.name, email: user.email }, campaigns: [], characters: [] };
+    const read = async (id) => { const r = await deps.camp(id).fetch(new Request('https://camp/data')); const t = await r.text(); try { return JSON.parse(t || 'null'); } catch (e) { return null; } };
+    for (const c of await deps.acc.campaigns(user.id)) out.campaigns.push({ name: c.name, created: c.created, updated: c.updated, data: await read(c.id) });
+    for (const c of await deps.acc.chars(user.id)) out.characters.push({ name: c.name, tok: c.tok, summary: c.summary, updated: c.updated, data: await read(c.id) });
+    const day = new Date(out.exported).toISOString().slice(0, 10);
+    return new Response(JSON.stringify(out), { headers: { ...JSONH, 'content-disposition': `attachment; filename="goblinvtt-kopia-${day}.json"` } });
+  }
+  /* --- poprzednie wersje zapisu (codzienne kopie): lista, podgląd, przywrócenie --- */
+  const vm = /^\/api\/(campaigns|characters)\/([ch][0-9a-f]{18})\/versions(?:\/(\d{1,6})(\/restore)?)?$/.exec(p);
+  if (vm) {
+    const id = vm[2], c = vm[1] === 'campaigns' ? await deps.acc.campaign(id) : await deps.acc.char(id);
+    if (!c || c.owner !== user.id || (vm[1] === 'campaigns') !== id.startsWith('c')) return json({ error: 'notfound' }, 404);
+    if (!vm[3] && m === 'GET') { const r = await deps.camp(id).fetch(new Request('https://camp/versions')); return new Response(r.body, { status: r.status, headers: JSONH }); }
+    if (vm[3] && vm[4] && m === 'POST') {
+      const r = await deps.camp(id).fetch(new Request('https://camp/version?v=' + vm[3], { method: 'POST' })); const j = await r.json(); if (j.error) return json(j, 404);
+      if (vm[1] === 'campaigns') await deps.acc.touchCampaign(id, j.size); else await deps.acc.touchChar(id, { size: j.size });
+      return json({ ok: true, size: j.size });
+    }
+    if (vm[3] && !vm[4] && m === 'GET') { const r = await deps.camp(id).fetch(new Request('https://camp/version?v=' + vm[3])); return new Response(r.body, { status: r.status, headers: JSONH }); }
+    return json({ error: 'notfound' }, 404);
+  }
   /* --- postacie graczy: lista, dane (stan postaci bez treści paczek), usuwanie --- */
   if (p === '/api/characters') {
     if (m === 'GET') return json({ characters: await deps.acc.chars(user.id) });
