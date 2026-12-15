@@ -6,7 +6,7 @@
     "prepare-site": "rm -rf public && mkdir -p public && cp -r ../site/. public/ && node ../table/build.mjs --out public/table.html && cp ../dice3d.js public/dice3d.js && cp ../srd-5.2-pack.json public/srd-5.2-pack.json && cp ../favicon.ico public/favicon.ico && cp -r ../icons public/icons && cp -r ../art public/art && cp -r ../sfx public/sfx",
     "dev": "npm run prepare-site && wrangler dev",
     "deploy": "npm run prepare-site && wrangler deploy",
-    "test": "node ../table/build.mjs --check && node test/api.test.mjs && node test/mail.test.mjs && node test/invite.test.mjs",
+    "test": "node ../table/build.mjs --check && node test/api.test.mjs && node test/mail.test.mjs && node test/invite.test.mjs && node test/chars.test.mjs",
     "local": "npm run prepare-site && node test/devserver.mjs"
   },
   "devDependencies": {

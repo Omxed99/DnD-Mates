@@ -24,6 +24,13 @@ export function cleanPrefs(p) {
   }
   return JSON.stringify(o).length <= 8192 ? o : null;
 }
+/* krótki opis postaci na liście: klasy z poziomami, gatunek, PW, KP */
+export function cleanSummary(o) {
+  if (!o || typeof o !== 'object') return '{}';
+  const str = (v, n) => String(v ?? '').replace(/[\u0000-\u001f<>]/g, '').slice(0, n);
+  const r = { cls: str(o.cls, 80), species: str(o.species, 40), lvl: Math.max(0, Math.min(30, o.lvl | 0)), hp: o.hp | 0, maxHp: o.maxHp | 0, ac: o.ac | 0 };
+  return JSON.stringify(r);
+}
 const parsePrefs = (s) => { try { return s ? JSON.parse(s) : null; } catch (e) { return null; } };
 
 export class AccountsCore {
@@ -45,6 +52,9 @@ export class AccountsCore {
     sql.exec(`CREATE TABLE IF NOT EXISTS aliases(old_id TEXT PRIMARY KEY, new_id TEXT)`);
     /* v5: prywatny stół — nowe konta tylko z zaproszenia (jednorazowy kod) */
     sql.exec(`CREATE TABLE IF NOT EXISTS invites(code TEXT PRIMARY KEY, by_id TEXT, note TEXT, created INTEGER, expires INTEGER, used_by TEXT, used_at INTEGER)`);
+    /* v6: postacie graczy przy koncie (dane postaci w osobnym magazynie, jak kampanie) */
+    sql.exec(`CREATE TABLE IF NOT EXISTS characters(id TEXT PRIMARY KEY, owner TEXT, tok TEXT, name TEXT, summary TEXT, created INTEGER, updated INTEGER, size INTEGER)`);
+    sql.exec(`CREATE INDEX IF NOT EXISTS char_owner ON characters(owner)`);
     /* konta z Discorda/Google (bez hasła, prawdziwy e-mail) mają adres potwierdzony przez dostawcę */
     sql.exec(`UPDATE users SET verified=1 WHERE verified IS NULL AND pw IS NULL AND email NOT LIKE '%@oauth.invalid'`);
   }
@@ -211,6 +221,7 @@ export class AccountsCore {
     const camps = this.rows(`SELECT id FROM campaigns WHERE owner=?`, ex).length;
     if (this.rows(`SELECT id FROM campaigns WHERE owner=?`, userId).length + camps > 50) return { error: 'limit' };
     this.sql.exec(`UPDATE campaigns SET owner=? WHERE owner=?`, userId, ex);
+    this.sql.exec(`UPDATE characters SET owner=? WHERE owner=?`, userId, ex);
     this.sql.exec(`UPDATE idents SET user_id=? WHERE user_id=?`, userId, ex);
     this.sql.exec(`UPDATE aliases SET new_id=? WHERE new_id=?`, userId, ex);
     this.sql.exec(`INSERT OR REPLACE INTO aliases(old_id, new_id) VALUES(?, ?)`, ex, userId);
@@ -220,10 +231,29 @@ export class AccountsCore {
 
   /* usunięcie konta: zwraca listę kampanii, których dane trzeba jeszcze wyczyścić */
   deleteUser(userId) {
-    const ids = this.rows(`SELECT id FROM campaigns WHERE owner=?`, userId).map((r) => r.id);
+    const ids = this.rows(`SELECT id FROM campaigns WHERE owner=?`, userId).map((r) => r.id).concat(this.rows(`SELECT id FROM characters WHERE owner=?`, userId).map((r) => r.id));
+    this.sql.exec(`DELETE FROM characters WHERE owner=?`, userId);
     for (const q of [`DELETE FROM campaigns WHERE owner=?`, `DELETE FROM sessions WHERE user_id=?`, `DELETE FROM idents WHERE user_id=?`, `DELETE FROM tokens WHERE user_id=?`, `DELETE FROM users WHERE id=?`, `DELETE FROM aliases WHERE new_id=?`, `DELETE FROM invites WHERE by_id=? AND used_by IS NULL`]) this.sql.exec(q, userId);
     return { ok: true, campaigns: ids };
   }
+
+  /* --- postacie graczy (lista; dane w osobnym obiekcie na postać) --- */
+  chars(owner) { return this.rows(`SELECT id, tok, name, summary, created, updated, size FROM characters WHERE owner=? ORDER BY updated DESC`, owner).map((r) => ({ ...r, summary: parsePrefs(r.summary) || {} })); }
+  char(id) { const r = this.row(`SELECT * FROM characters WHERE id=?`, id); return r ? { ...r, summary: parsePrefs(r.summary) || {} } : null; }
+  createChar(owner, { name, tok, summary }) {
+    if (this.rows(`SELECT id FROM characters WHERE owner=?`, owner).length >= 30) return { error: 'limit' };
+    tok = String(tok || '').slice(0, 40);
+    if (tok && this.row(`SELECT id FROM characters WHERE owner=? AND tok=?`, owner, tok)) return { error: 'exists', id: this.row(`SELECT id FROM characters WHERE owner=? AND tok=?`, owner, tok).id };
+    const id = 'h' + rnd(9), t = this.now();
+    this.sql.exec(`INSERT INTO characters(id, owner, tok, name, summary, created, updated, size) VALUES(?, ?, ?, ?, ?, ?, ?, 0)`, id, owner, tok, cleanName(name) || 'Postać', cleanSummary(summary), t, t);
+    return { character: this.char(id) };
+  }
+  touchChar(id, { name, tok, summary, size }) {
+    this.sql.exec(`UPDATE characters SET name=COALESCE(?, name), tok=COALESCE(?, tok), summary=COALESCE(?, summary), updated=?, size=? WHERE id=?`,
+      cleanName(name) || null, tok ? String(tok).slice(0, 40) : null, summary ? cleanSummary(summary) : null, this.now(), size | 0, id);
+    return { character: this.char(id) };
+  }
+  deleteChar(owner, id) { const c = this.char(id); if (!c || c.owner !== owner) return { error: 'notfound' }; this.sql.exec(`DELETE FROM characters WHERE id=?`, id); return { ok: true }; }
 
   /* --- kampanie (lista; same dane trzyma osobny obiekt na kampanię) --- */
   campaigns(owner) { return this.rows(`SELECT id, name, created, updated, size FROM campaigns WHERE owner=? ORDER BY updated DESC`, owner); }
