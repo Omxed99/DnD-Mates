@@ -62,7 +62,14 @@ const q = new URLSearchParams(location.search);
 /* link z maila: ustaw nowe hasło */
 if (q.get('reset')) { const tok = q.get('reset'); history.replaceState(null, '', '/');
   api('/api/password/reset?t=' + encodeURIComponent(tok)).then((r) => r.ok ? openAuth('reset', '/campaigns', { token: tok, email: r.email }) : toast(t('eResetLink'))); }
-if (q.get('login') && !me) { openAuth(q.get('register') ? 'register' : 'login', q.get('next') || '/campaigns'); if (q.get('err')) setTimeout(() => { const e = $('#aErr'); if (e) e.textContent = t('eOauth'); }, 50); }
+/* link-zaproszenie: /?invite=KOD → okno zakładania konta */
+const inv = q.get('invite');
+const errKey = q.get('err') ? (q.get('err') === 'invite' ? 'eInvite' : 'eOauth') : '';
+if (inv && !me) api('/api/invite?c=' + encodeURIComponent(inv)).then((r) => {
+  if (!r.ok) return openAuth('login', '/campaigns', { err: 'eInvite' });
+  openAuth('register', '/campaigns', { invite: inv, by: r.by, err: errKey });
+});
+else if (q.get('login') && !me) openAuth(q.get('register') ? 'register' : 'login', q.get('next') || '/campaigns', { err: errKey });
 /* aktualności */
 async function news() {
   let items = []; try { items = await (await fetch('/news.json', { cache: 'no-cache' })).json(); } catch (e) {}

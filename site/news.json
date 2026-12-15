@@ -1,5 +1,24 @@
 [
  {
+  "date": "2026-12-15",
+  "pl": {
+   "title": "Prywatny stół: konta z zaproszenia",
+   "points": [
+    "Nowe konto można założyć tylko z linku-zaproszenia od administratora stołu; każdy link działa raz i wygasa po wybranej liczbie dni",
+    "Istniejące konta logują się jak dotąd (e-mailem albo przez Discord)",
+    "Administrator widzi na stronie „Moje kampanie” zaproszenia (tworzenie, kopiowanie, odwoływanie) i listę kont — z datą ostatniego logowania i możliwością usunięcia"
+   ]
+  },
+  "en": {
+   "title": "Private table: invitation-only accounts",
+   "points": [
+    "New accounts can only be created from an invitation link sent by the table's administrator; each link works once and expires after the chosen number of days",
+    "Existing accounts sign in as before (e-mail or Discord)",
+    "On “My campaigns” the administrator manages invitations (create, copy, revoke) and sees all accounts with their last sign-in, and can delete them"
+   ]
+  }
+ },
+ {
   "date": "2026-12-14",
   "pl": {
    "title": "Karta postaci mówi, co co daje",

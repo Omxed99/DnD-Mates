@@ -25,6 +25,10 @@ const T = {
     updated: 'Zapisano', never: 'jeszcze pusta', size: 'rozmiar', renameQ: 'Nowa nazwa kampanii:', delQ: 'Usunąć kampanię „{0}” razem z zapisem w chmurze? Tego nie da się cofnąć.',
     account: 'Konto', saveName: 'Zapisz nazwę', changePass: 'Zmień hasło', oldPass: 'Obecne hasło', newPass: 'Nowe hasło', saved: 'Zapisano.', delAcct: 'Usuń konto', delAcctQ: 'Usunąć konto i wszystkie kampanie? Tego nie da się cofnąć.',
     needLogin: 'Zaloguj się, aby zobaczyć swoje kampanie.', limit: 'Osiągnięto limit 50 kampanii.',
+    inviteOnly: 'Ten stół jest prywatny — konto założysz tylko z zaproszenia. Poproś Mistrza Gry o link.', inviteFrom: 'Zaproszenie od {0}. Załóż konto e-mailem albo przez Discord.', eInvite: 'Potrzebne jest ważne zaproszenie. Ten link wygasł, został już użyty albo jest błędny — poproś o nowy.',
+    admin: 'Prywatny stół: zaproszenia i konta', adminLead: 'Nowe konta można założyć tylko z linku-zaproszenia. Każdy link działa raz.', newInvite: 'Nowe zaproszenie', inviteNote: 'Dla kogo (opcjonalnie)', inviteDays: 'Ważne (dni)',
+    inviteLink: 'Link do wysłania', copy: 'Kopiuj', copied: 'Skopiowano.', activeInv: 'Aktywne zaproszenia', usedInv: 'Wykorzystane', noInv: 'Brak aktywnych zaproszeń.', revoke: 'Odwołaj', expires: 'wygasa', usedBy: 'użył(a)', usersH: 'Konta',
+    colName: 'Nazwa', colEmail: 'E-mail', colLogin: 'Logowanie', colSince: 'Od', colSeen: 'Ostatnio', colCamps: 'Kampanie', colBy: 'Zaproszenie od', you: 'Ty', delUserQ: 'Usunąć konto „{0}” razem z jego kampaniami ({1})? Tego nie da się cofnąć.', userDeleted: 'Konto usunięte.', invLimit: 'Za dużo aktywnych zaproszeń (50) — odwołaj nieużywane.',
   },
   en: {
     news: 'News', streams: 'Streams', play: 'Play', login: 'Sign in', register: 'Create account', logout: 'Sign out', campaigns: 'My campaigns',
@@ -49,6 +53,10 @@ const T = {
     updated: 'Saved', never: 'still empty', size: 'size', renameQ: 'New campaign name:', delQ: 'Delete the campaign "{0}" with its cloud save? This cannot be undone.',
     account: 'Account', saveName: 'Save name', changePass: 'Change password', oldPass: 'Current password', newPass: 'New password', saved: 'Saved.', delAcct: 'Delete account', delAcctQ: 'Delete your account and all campaigns? This cannot be undone.',
     needLogin: 'Sign in to see your campaigns.', limit: 'You have reached the limit of 50 campaigns.',
+    inviteOnly: 'This table is private — you can only create an account with an invitation. Ask your Game Master for a link.', inviteFrom: 'Invitation from {0}. Create your account with e-mail or Discord.', eInvite: 'A valid invitation is required. This link has expired, was already used or is wrong — ask for a new one.',
+    admin: 'Private table: invitations and accounts', adminLead: 'New accounts can only be created from an invitation link. Each link works once.', newInvite: 'New invitation', inviteNote: 'For whom (optional)', inviteDays: 'Valid (days)',
+    inviteLink: 'Link to send', copy: 'Copy', copied: 'Copied.', activeInv: 'Active invitations', usedInv: 'Used', noInv: 'No active invitations.', revoke: 'Revoke', expires: 'expires', usedBy: 'used by', usersH: 'Accounts',
+    colName: 'Name', colEmail: 'E-mail', colLogin: 'Sign-in', colSince: 'Since', colSeen: 'Last seen', colCamps: 'Campaigns', colBy: 'Invited by', you: 'You', delUserQ: 'Delete the account "{0}" with its campaigns ({1})? This cannot be undone.', userDeleted: 'Account deleted.', invLimit: 'Too many active invitations (50) — revoke unused ones.',
   },
 };
 export let lang = (() => { try { return localStorage.getItem('lang') || (navigator.language || 'pl').slice(0, 2); } catch (e) { return 'pl'; } })();
@@ -92,7 +100,7 @@ export function initHeader() {
 }
 /* dostępne sposoby logowania i czy działa wysyłka maili */
 let providersP = null;
-export const providers = () => (providersP = providersP || api('/api/auth/providers').then((r) => ({ list: r.providers || [], mail: !!r.mail })).catch(() => ({ list: [], mail: false })));
+export const providers = () => (providersP = providersP || api('/api/auth/providers').then((r) => ({ list: r.providers || [], mail: !!r.mail, invite: r.signup !== 'open' })).catch(() => ({ list: [], mail: false, invite: false })));
 
 /* --- okno logowania / rejestracji / nowego hasła --- */
 export async function openAuth(mode = 'login', next, extra = {}) {
@@ -113,15 +121,15 @@ export async function openAuth(mode = 'login', next, extra = {}) {
       </form></div>`;
     document.body.append(d); applyI18n(d);
     d.querySelector('#aX').onclick = () => d.close();
-    d.querySelectorAll('.tabs button').forEach((b) => (b.onclick = () => d.setMode(b.dataset.m)));
-    d.querySelector('#aForm').onsubmit = (e) => { e.preventDefault(); submitAuth(); };
+    d.querySelectorAll('.tabs button').forEach((b) => (b.onclick = () => { delete d.dataset.err; d.setMode(b.dataset.m); }));
+    d.querySelector('#aForm').onsubmit = (e) => { e.preventDefault(); delete d.dataset.err; submitAuth(); };
     d.querySelector('#aForgot').onclick = (e) => { e.preventDefault(); d.setMode('forgot'); };
-    providers().then(({ list: ps, mail }) => {
-      d.dataset.mail = mail ? '1' : ''; d.setMode(d.dataset.mode);
+    providers().then(({ list: ps, mail, invite }) => {
+      d.dataset.mail = mail ? '1' : ''; d.dataset.closed = invite ? '1' : ''; d.setMode(d.dataset.mode);
       const o = d.querySelector('#aOauth'); o.innerHTML = '';
       const lab = { discord: ['withDiscord', '#5865F2'], google: ['withGoogle', '#ffffff'] };
       ps.forEach((p) => { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = `<span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${lab[p][1]}"></span> ${esc(t(lab[p][0]))}`;
-        b.onclick = () => { location.href = `/api/oauth/${p}/start?next=${encodeURIComponent(d.dataset.next || '/campaigns')}`; }; o.append(b); });
+        b.onclick = () => { location.href = `/api/oauth/${p}/start?next=${encodeURIComponent(d.dataset.next || '/campaigns')}` + (d.dataset.invite && d.dataset.mode === 'register' ? '&invite=' + encodeURIComponent(d.dataset.invite) : ''); }; o.append(b); });
       d.querySelector('#aOr').hidden = !ps.length || d.dataset.mode === 'reset';
     });
     d.setMode = (m) => {
@@ -132,13 +140,21 @@ export async function openAuth(mode = 'login', next, extra = {}) {
       Q('#lEmail').hidden = m === 'reset'; Q('#aForgot').hidden = m !== 'login' || !d.dataset.mail;
       Q('#aHint').hidden = m !== 'forgot' && m !== 'reset'; Q('#aHint').textContent = m === 'forgot' ? t('forgotH') : m === 'reset' ? t('resetH', d.dataset.email || '') : '';
       Q('#aNote').hidden = m === 'forgot';
+      /* prywatny stół: nowe konto tylko z zaproszenia */
+      Q('#aGo').hidden = false;
+      const shut = m === 'register' && d.dataset.closed && !d.dataset.invite;
+      if (m === 'register' && d.dataset.closed) { Q('#aHint').hidden = false; Q('#aHint').textContent = shut ? t('inviteOnly') : t('inviteFrom', d.dataset.by || '—'); }
+      ['#lName', '#lEmail', '#lPass', '#lPass2', '#aGo', '#aNote', '#aOauth'].forEach((x) => { if (shut) Q(x).hidden = true; });
+      if (shut) Q('#aOr').hidden = true;
       Q('input[name=password]').autocomplete = m === 'login' ? 'current-password' : 'new-password';
       Q('#aGo').textContent = t({ register: 'submitReg', forgot: 'sendLink', reset: 'setPass' }[m] || 'submitLogin');
-      const e = Q('#aErr'); e.textContent = ''; e.className = 'err';
+      const e = Q('#aErr'); e.textContent = d.dataset.err ? t(d.dataset.err) : ''; e.className = 'err';
     };
   }
   d.dataset.next = next || new URLSearchParams(location.search).get('next') || '/campaigns';
   if (extra.token) { d.dataset.token = extra.token; d.dataset.email = extra.email || ''; }
+  if (extra.invite) { d.dataset.invite = extra.invite; d.dataset.by = extra.by || ''; }
+  if (extra.err) d.dataset.err = extra.err; else delete d.dataset.err;
   d.setMode(mode);
   if (!d.open) d.showModal();
   setTimeout(() => d.querySelector(mode === 'register' ? 'input[name=name]' : mode === 'reset' ? 'input[name=password]' : 'input[name=email]').focus(), 30);
@@ -164,8 +180,8 @@ async function submitAuth() {
       ME = r.user; d.close(); location.href = '/campaigns'; return;
     }
     const key = await pbkdfKey(email, pw);
-    const r = await api(m === 'register' ? '/api/register' : '/api/login', { method: 'POST', body: { email, key, name: f.name.value.trim(), lang } });
-    if (!r.ok) { err.textContent = t({ exists: 'eExists', locked: 'eLocked', email: 'eEmail', 'oauth-only': 'eOauthOnly' }[r.error] || 'eBad'); return; }
+    const r = await api(m === 'register' ? '/api/register' : '/api/login', { method: 'POST', body: { email, key, name: f.name.value.trim(), lang, invite: m === 'register' ? d.dataset.invite || undefined : undefined } });
+    if (!r.ok) { err.textContent = t({ exists: 'eExists', locked: 'eLocked', email: 'eEmail', 'oauth-only': 'eOauthOnly', invite: 'eInvite' }[r.error] || 'eBad'); return; }
     ME = r.user; d.close(); location.href = d.dataset.next || '/campaigns';
   } catch (e) { err.textContent = t('eNet'); } finally { go.disabled = false; go.textContent = lbl; }
 }

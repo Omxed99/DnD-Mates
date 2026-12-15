@@ -33,6 +33,20 @@
       </div>
       <p style="margin-top:18px"><button class="danger" id="bDelAcct" data-t="delAcct"></button></p>
     </section>
+    <section class="block" id="adminS" style="padding-top:20px" hidden><h2 data-t="admin" style="font-size:24px"></h2>
+      <p class="small" data-t="adminLead" style="margin:-6px 0 14px"></p>
+      <div class="acct">
+        <form class="card stack" id="invF"><b data-t="newInvite"></b>
+          <label><span data-t="inviteNote"></span><input name="note" maxlength="40"></label>
+          <label><span data-t="inviteDays"></span><select name="days"><option>1</option><option>3</option><option selected>7</option><option>14</option><option>30</option></select></label>
+          <button class="primary" data-t="newInvite"></button>
+          <div id="invNew" class="stack" hidden><span class="small" data-t="inviteLink"></span><div class="invRow"><input id="invLink" readonly><button type="button" id="invCopy" data-t="copy"></button></div></div>
+        </form>
+        <div class="card stack"><b data-t="activeInv"></b><div id="invList" class="stack"></div><details id="invUsedD"><summary class="small" data-t="usedInv"></summary><div id="invUsed" class="stack small"></div></details></div>
+      </div>
+      <h3 data-t="usersH" style="margin:22px 0 8px"></h3>
+      <div class="tblWrap"><table class="tbl" id="usersT"></table></div>
+    </section>
   </div>
 </main>
 <footer><div class="wrap"><p data-t="footer"></p><div><a href="/privacy" data-t="privacy"></a> · <a href="/licenses" data-t="licenses"></a></div></div></footer>
@@ -82,6 +96,41 @@ function linkResult() {
   if (q.has('merged')) list();
   history.replaceState(null, '', '/campaigns');
 }
+/* --- prywatny stół: zaproszenia i konta (tylko administrator) --- */
+const invUrl = (c) => location.origin + '/?invite=' + encodeURIComponent(c);
+async function copyText(v) { try { await navigator.clipboard.writeText(v); toast(t('copied')); } catch (e) { const i = $('#invLink'); i.select(); document.execCommand('copy'); toast(t('copied')); } }
+async function invites() {
+  const r = await api('/api/admin/invites'); if (!r.ok) return; const all = r.invites || [];
+  const act = all.filter((i) => i.active), used = all.filter((i) => i.used_name);
+  const L = $('#invList'); L.innerHTML = act.length ? '' : `<p class="small">${esc(t('noInv'))}</p>`;
+  act.forEach((i) => { const d = document.createElement('div'); d.className = 'invItem';
+    d.innerHTML = `<div><b>${esc(i.note || '—')}</b><div class="small">${esc(t('expires'))} ${esc(fmtDate(i.expires))}</div></div><div class="row"><button data-a="c">${esc(t('copy'))}</button><button class="danger" data-a="r">${esc(t('revoke'))}</button></div>`;
+    d.querySelector('[data-a=c]').onclick = () => copyText(invUrl(i.code));
+    d.querySelector('[data-a=r]').onclick = async () => { await api('/api/admin/invites/' + i.code, { method: 'DELETE' }); invites(); };
+    L.append(d); });
+  $('#invUsedD').hidden = !used.length;
+  $('#invUsed').innerHTML = used.map((i) => `<div>${esc(i.note || '—')} → <b>${esc(i.used_name)}</b> · ${esc(fmtDate(i.used_at))}</div>`).join('');
+}
+async function users() {
+  const r = await api('/api/admin/users'); if (!r.ok) return; const U = r.users || [];
+  const d = (ms) => (ms ? new Date(ms).toLocaleDateString(lang === 'pl' ? 'pl-PL' : 'en-GB') : '—');
+  const T = $('#usersT');
+  T.innerHTML = `<thead><tr><th>${esc(t('colName'))}</th><th>${esc(t('colEmail'))}</th><th>${esc(t('colLogin'))}</th><th>${esc(t('colSince'))}</th><th>${esc(t('colSeen'))}</th><th>${esc(t('colCamps'))}</th><th>${esc(t('colBy'))}</th><th></th></tr></thead><tbody></tbody>`;
+  U.forEach((u) => { const tr = document.createElement('tr');
+    const how = [u.hasPw ? t('loginMail') : null, ...u.providers.map(pname)].filter(Boolean).join(', ');
+    tr.innerHTML = `<td><b>${esc(u.name)}</b>${u.id === r.me ? ` <span class="small">(${esc(t('you'))})</span>` : ''}</td><td>${esc(u.email || '—')}</td><td>${esc(how || '—')}</td><td>${esc(d(u.created))}</td><td>${esc(d(u.seen))}</td><td>${u.camps}</td><td>${esc(u.invited_by || '—')}</td><td></td>`;
+    if (u.id !== r.me) { const b = document.createElement('button'); b.className = 'danger'; b.textContent = t('del');
+      b.onclick = async () => { if (!confirm(t('delUserQ', u.name, u.camps))) return; const x = await api('/api/admin/users/' + u.id, { method: 'DELETE' }); if (x.ok) { toast(t('userDeleted')); users(); } };
+      tr.lastElementChild.append(b); }
+    T.tBodies[0].append(tr); });
+}
+async function adminPanel() {
+  const r = await api('/api/me'); if (!r.admin) return; $('#adminS').hidden = false; invites(); users();
+  const f = $('#invF');
+  f.onsubmit = async (e) => { e.preventDefault(); const x = await api('/api/admin/invites', { method: 'POST', body: { note: f.note.value.trim(), days: +f.days.value } });
+    if (!x.ok) return toast(t(x.error === 'limit' ? 'invLimit' : 'eNet')); $('#invNew').hidden = false; $('#invLink').value = invUrl(x.invite.code); $('#invLink').select(); f.note.value = ''; invites(); };
+  $('#invCopy').onclick = () => copyText($('#invLink').value);
+}
 function start() {
   $('#main').hidden = false; verifyBanner(); list(); document.addEventListener('langchange', list);
   $('#newF').onsubmit = async (e) => { e.preventDefault(); const n = $('#newName').value.trim(); if (!n) return;
@@ -96,7 +145,7 @@ function start() {
     const oldKey = pf.old.value ? await pbkdfKey(me.email, pf.old.value) : '', newKey = await pbkdfKey(me.email, pf.nw.value);
     const r = await api('/api/password', { method: 'POST', body: { oldKey, newKey } });
     if (r.ok) { if (r.user) me = r.user; pf.old.closest('label').hidden = false; err.className = 'ok'; err.textContent = t('passChanged'); pf.reset(); } else err.textContent = t({ locked: 'eLocked', bad: 'eOldPass', 'oauth-only': 'eOauthOnly' }[r.error] || 'eNet'); };
-  logins(); linkResult();
+  logins(); linkResult(); adminPanel();
   $('#bDelAcct').onclick = async () => { if (confirm(t('delAcctQ'))) { await api('/api/account', { method: 'DELETE' }); location.href = '/'; } };
 }
 </script>
