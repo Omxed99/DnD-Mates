@@ -1,0 +1,17 @@
+import tempfile,json,sys
+exec(open(__import__('os').path.dirname(__import__('os').path.abspath(__file__))+'/e2e2.py').read().split("with sync_playwright")[0])
+with sync_playwright() as p:
+    c=newctx(p,tempfile.mkdtemp());c.add_init_script("try{localStorage.setItem('lang','pl')}catch(e){}");pg,errs=start(c);pg.wait_for_timeout(1200);pg.set_viewport_size({'width':1366,'height':860})
+    print('domyślnie',pg.evaluate("[themeGet(),document.body.className,JSON.stringify(mpVol),sfxVolGet()]"))
+    print('nagłówek',pg.evaluate("[...document.querySelectorAll('#hdrTop > *')].filter(e=>e.offsetParent!==null).map(e=>e.id||e.className||e.tagName)"))
+    pg.click('#bLook');pg.wait_for_timeout(300)
+    print('okno',pg.evaluate("[...document.querySelectorAll('#lookBox h4')].map(h=>h.textContent)"),pg.evaluate("[...document.querySelectorAll('#lookBox .lkOpt b')].map(b=>b.textContent)"))
+    pg.screenshot(path='/tmp/look1.png')
+    pg.evaluate("document.querySelector('#lookBox .lkOpt[data-th=\"light\"]').click()");pg.wait_for_timeout(300)
+    print('jasny',pg.evaluate("[document.body.className,JSON.parse(localStorage.getItem('gvLook')).theme]"))
+    pg.evaluate("const r=[...document.querySelectorAll('#lookBox .lkVol')][0];r.querySelector('.lkV1').click()");pg.evaluate("const r=[...document.querySelectorAll('#lookBox .lkVol')][2];r.querySelector('.lkV0').click()")
+    print('głośność',pg.evaluate("[JSON.stringify(mpVol),sfxVolGet(),sndOn]"))
+    pg.screenshot(path='/tmp/look2.png')
+    pg.reload();pg.wait_for_timeout(1200)
+    print('po odświeżeniu',pg.evaluate("[themeGet(),document.body.className,JSON.stringify(mpVol),sfxVolGet()]"))
+    print('errs',errs);c.close()

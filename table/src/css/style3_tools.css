@@ -1,0 +1,31 @@
+
+/* pasek narzędzi po lewej: ikony liniowe, grupy, aktywne narzędzie */
+#tools{top:50%;transform:translateY(-50%);max-height:none;gap:6px;padding:8px 4px}
+#tools button{color:var(--txt);font:600 13px system-ui,sans-serif;border:1px solid transparent;transition:background .15s,border-color .15s}
+#tools button:hover{background:var(--line)}
+#tools button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+#tools .tbSep{width:22px;height:1px;background:var(--line);margin:2px 0}
+#zoomFly .tbMini{width:28px;height:28px}
+#zoomFly #zv{font-weight:600}
+@media (max-height:640px){#tools button{width:30px;height:30px}#tools{gap:3px;padding:6px 3px}#tools .lic{width:17px!important;height:17px!important}}
+/* okienka opcji narzędzi */
+.tbFly{position:absolute;z-index:11;width:260px;display:flex;flex-direction:column;gap:8px;padding:10px 12px;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px #0006}
+.tbFly[hidden]{display:none}
+.tbFly .tbRow{display:flex;flex-wrap:wrap;gap:6px}
+.tbFly .tbRow button{flex:1 1 auto;padding:4px 8px;font-size:12px}
+.tbFly .tbRow button.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}
+.tbFly .tbCols{display:flex;gap:6px}
+.tbFly .tbCols button{width:24px;height:24px;padding:0;border-radius:50%;border:2px solid #0006}
+.tbFly .tbCols button.on{outline:2px solid var(--txt);outline-offset:2px}
+/* narzędzia mapy: żetony nie przechwytują kliknięć, kursor celownika */
+#stage[data-tool="tmpl"] .tok,#stage[data-tool="draw"] .tok{pointer-events:none}
+#stage[data-tool="tmpl"],#stage[data-tool="draw"]{cursor:crosshair}
+#tmplSvg .tmLbl{font:700 14px system-ui,sans-serif;fill:#fff;paint-order:stroke;stroke:#000b;stroke-width:3px}
+#drawSvg .drFade{animation:drFade 4s ease-in forwards}
+@keyframes drFade{0%,55%{opacity:1}100%{opacity:0}}
+.tok.tbFlash{animation:tbFlash 1s ease-out}
+@keyframes tbFlash{0%{box-shadow:0 0 0 0 var(--acc)}40%{box-shadow:0 0 0 10px #0000,0 0 22px 6px var(--acc)}100%{box-shadow:none}}
+/* Tiny po kilka na polu: podpis tylko po najechaniu lub zaznaczeniu */
+.tok.tinyQ>small{display:none}
+.tok.tinyQ:hover>small,.tok.tinyQ.sel>small{display:block;z-index:3}
+.tok.tinyQ:hover{z-index:4}

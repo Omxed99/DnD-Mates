@@ -1,0 +1,72 @@
+{
+  "format": "dndmates-pack",
+  "version": 1,
+  "name": "Example pack (SRD)",
+  "source": "SRD 5.1, CC-BY-4.0",
+  "spells": [
+    {
+      "id": "magicmissile",
+      "name": "Magic Missile",
+      "level": 1,
+      "school": "evocation",
+      "range": 120,
+      "shape": null,
+      "size": 0,
+      "dice": "3d4+3",
+      "type": "force",
+      "desc": "Three unerring bolts of force; each deals 1d4+1 damage."
+    },
+    {
+      "id": "fireball",
+      "name": "Fireball",
+      "level": 3,
+      "school": "evocation",
+      "range": 150,
+      "shape": "circle",
+      "size": 20,
+      "dice": "8d6",
+      "type": "fire",
+      "desc": "A burst of fire in a 20 ft radius; Dexterity save for half damage."
+    }
+  ],
+  "monsters": [
+    {
+      "id": "goblin",
+      "name": "Goblin",
+      "cr": "1/4",
+      "hp": 7,
+      "ac": 15,
+      "resist": [],
+      "vulnerable": [],
+      "immune": [],
+      "spells": [],
+      "desc": "Small humanoid; Nimble Escape lets it hide or disengage as a bonus action."
+    },
+    {
+      "id": "fireimp",
+      "name": "Example Mage",
+      "cr": "3",
+      "hp": 45,
+      "ac": 12,
+      "resist": [
+        "fire"
+      ],
+      "vulnerable": [
+        "cold"
+      ],
+      "immune": [],
+      "spells": [
+        "fireball"
+      ],
+      "desc": "Demo: a monster with resistance, vulnerability and a spell the engine can cast."
+    }
+  ],
+  "feats": [
+    {
+      "id": "grappler",
+      "name": "Grappler",
+      "prereq": "Strength 13 or higher",
+      "desc": "Advantage on attack rolls against a creature you are grappling; you can try to pin it."
+    }
+  ]
+}

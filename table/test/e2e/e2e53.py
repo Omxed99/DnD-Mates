@@ -1,0 +1,41 @@
+import tempfile,json
+exec(open(__import__('os').path.dirname(__import__('os').path.abspath(__file__))+'/e2e2.py').read().split("with sync_playwright")[0])
+with sync_playwright() as p:
+    c=newctx(p,tempfile.mkdtemp());pg,errs=start(c);pg.wait_for_timeout(1200)
+    pg.set_viewport_size({'width':1400,'height':900})
+    pg.click('#hTitle');pg.wait_for_timeout(300);pg.evaluate("$('#bPacks').click()");pg.set_input_files('#fPack',__import__('os').path.dirname(__import__('os').path.abspath(__file__))+'/../../../srd-5.2-pack.json');pg.wait_for_timeout(3500);pg.click('#pkX')
+    pg.evaluate("""send({k:'add',defs:defsFor(['fire-bolt','fireball']),t:{id:'s1',name:'Ignis',color:'#7aa7ff',x:50,y:50,owner:'MG',sheet:{hp:30,maxHp:30,ac:12,resist:[],vulnerable:[],immune:[],spells:['fire-bolt','fireball'],info:{classes:[{name:'sorcerer',level:5},{name:'warlock',level:2}],abilities:{str:8,dex:14,con:14,int:10,wis:10,cha:18},saveProf:['con','cha'],prof:3,level:7,speed:30,skills:{},items:[],feats:[],subclass:'Draconic',species:{id:'dragonborn',choices:{}}}}}})""")
+    pg.evaluate("addMonster(CAT.monsters.find(m=>m.name==='Goblin'));S.tokens[1].x=150;S.tokens[1].y=50;render()")
+    pg.evaluate("addFx('s1',{c:'poisoned',r:5});selectToken(tokById('s1'))");pg.wait_for_timeout(300)
+    print('res',pg.evaluate("resDefs(tokById('s1').sheet.info).map(d=>d.name+':'+d.max)"))
+    print('hud res rows',pg.evaluate("[...document.querySelectorAll('#hudRes .resRow')].map(r=>r.textContent.trim().slice(0,40))"))
+    # cast fire bolt with poisoned caster
+    pg.evaluate("activateSpell(getSpell('fire-bolt'))");pg.wait_for_timeout(200)
+    pg.evaluate("addTarget(tokById(S.tokens[1].id))");pg.wait_for_timeout(200)
+    pg.evaluate("acceptTargets()");pg.wait_for_timeout(300)
+    print('cast entry mode',pg.evaluate("cast.entries.map(e=>e.mode)"))
+    pg.evaluate("cbCancelX=0");pg.evaluate("$('#cbCancel').click()")
+    # fireball on goblin who is restrained -> dex save disadvantage
+    pg.evaluate("addFx(S.tokens[1].id,{c:'restrained',r:3})")
+    print('goblin save dex mode',pg.evaluate("rollModeOf(S.tokens[1],'save','dex')"),'atk vs',pg.evaluate("atkModeOf(tokById('s1'),S.tokens[1],{melee:false,dist:20})"))
+    # sheet
+    pg.evaluate("window.open=()=>null");pg.evaluate("openSheets(tokById('s1'))");pg.wait_for_timeout(800)
+    pg.evaluate("pgTab('features')");pg.wait_for_timeout(200)
+    print('res card',pg.evaluate("!!document.querySelector('#pgRes')"),pg.evaluate("[...document.querySelectorAll('#pgRes b')].map(b=>b.textContent).slice(0,12)"))
+    pg.screenshot(path='/tmp/s1.png',full_page=False)
+    pg.evaluate("pgTab('actions')");pg.wait_for_timeout(200)
+    print('fx box',pg.evaluate("!!document.querySelector('#pgFxBox')&&document.querySelector('#pgFxBox').textContent.slice(0,80)"))
+    # hit dice spend + short rest
+    pg.evaluate("tokById('s1').sheet.hp=5;render()");pg.wait_for_timeout(200)
+    pg.evaluate("shortRestTok(tokById('s1'))");pg.wait_for_timeout(200)
+    pg.evaluate("selectToken(tokById('s1'))")
+    pg.evaluate("hdSpend({t:tokById('s1'),info:tokById('s1').sheet.info,commit:()=>send({k:'sp',id:'s1',p:{info:tokById('s1').sheet.info}}),heal:(n)=>healTok(tokById('s1'),n)},6)");pg.wait_for_timeout(300)
+    print('hp after hd',pg.evaluate("tokById('s1').sheet.hp"),'hdUsed',pg.evaluate("JSON.stringify(tokById('s1').sheet.info.hdUsed)"))
+    pg.evaluate("longRestTok(tokById('s1'))");pg.wait_for_timeout(300)
+    print('long rest',pg.evaluate("[tokById('s1').sheet.hp,JSON.stringify(tokById('s1').sheet.info.hdUsed),fxOf(tokById('s1')).map(f=>f.n)]"))
+    # language
+    pg.evaluate("$('.langSel').value='pl';$('.langSel').dispatchEvent(new Event('change'))");pg.wait_for_timeout(400)
+    pg.evaluate("$('#bCombat').click()");pg.wait_for_timeout(300)
+    print('pl combat panel',pg.evaluate("$('#cbPanel').textContent.slice(0,80)"))
+    pg.screenshot(path='/tmp/s2.png')
+    print('errs',errs);c.close()

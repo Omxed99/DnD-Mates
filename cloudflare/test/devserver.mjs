@@ -31,12 +31,15 @@ export function assetsFrom(dir) {
   } };
 }
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const port = +process.argv[2] || 8787, pub = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../public');
-  const env = { ASSETS: assetsFrom(pub), DISCORD_CLIENT_ID: process.env.DISCORD_CLIENT_ID, DISCORD_CLIENT_SECRET: process.env.DISCORD_CLIENT_SECRET };
+  const port = +process.argv[2] || 8787, pub = process.env.PUB ? path.resolve(process.env.PUB) : path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../public');
+  const env = { ASSETS: assetsFrom(pub), DISCORD_CLIENT_ID: process.env.DISCORD_CLIENT_ID, DISCORD_CLIENT_SECRET: process.env.DISCORD_CLIENT_SECRET,
+    /* lokalnie rejestracja otwarta, chyba że SIGNUP=invite */ SIGNUP: process.env.SIGNUP || 'open', ADMIN_IDS: process.env.ADMIN_IDS || '' };
   const deps = makeLocal(), mails = [];
   /* maile nie wychodzą: trafiają do skrzynki testowej pod /__mail (tylko lokalnie) */
   deps.mail = async (m) => { mails.push(m); console.log('[mail]', m.kind, '→', m.to, m.link); };
   http.createServer(async (rq, rs) => {
+    /* tylko lokalnie: przełączenie rejestracji (testy prywatnego stołu) */
+    if (rq.url === '/__signup/open' || rq.url === '/__signup/invite') { env.SIGNUP = rq.url.slice(10); rs.writeHead(200); rs.end(env.SIGNUP); return; }
     if (rq.url === '/__mail') { rs.writeHead(200, { 'content-type': 'application/json' }); rs.end(JSON.stringify(mails)); return; }
     const chunks = []; for await (const c of rq) chunks.push(c);
     const req = new Request(`http://localhost:${port}${rq.url}`, { method: rq.method, headers: rq.headers, body: ['GET', 'HEAD'].includes(rq.method) ? undefined : Buffer.concat(chunks) });
